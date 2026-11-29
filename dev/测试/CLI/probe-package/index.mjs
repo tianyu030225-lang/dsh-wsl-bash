@@ -1562,16 +1562,16 @@ async function inspectServices(ctx, api) {
   const policy = ctx.get("sandboxPolicy");
   const approval = ctx.get("approval");
   const profileContext = ctx.get("profileContext");
-  assert(tools !== undefined && typeof tools.schemas === "function", "official tools service is missing");
+  assert(tools !== undefined && typeof tools.getAll === "function", "official tools service is missing");
   assert(terminals !== undefined && typeof terminals.listBackends === "function", "official terminal service is missing");
   assert(subprocess !== undefined && typeof subprocess.spawn === "function", "official subprocess service is missing");
   assert(policy !== undefined && typeof policy.resolve === "function", "official sandbox-policy service is missing");
   assert(approval !== undefined, "official approval service is missing");
   assert(typeof profileContext?.installAnchor === "string", "profileContext.installAnchor is missing");
-  const names = tools.schemas().map((schema) => schema.name);
+  const names = tools.getAll().map((schema) => schema.name);
   const backends = terminals.listBackends();
   const hostVersion = api.readDshVersion(profileContext.installAnchor);
-  assert(hostVersion === "0.2.2-alpha.3", `unexpected host version ${hostVersion}`);
+  assert(hostVersion === "0.2.3-alpha.3", `unexpected host version ${hostVersion}`);
   assert(names.includes("wsl_bash"), "wsl_bash is not registered in the CLI context");
   assert(names.includes("git_bash"), "git_bash is not registered in the CLI context");
   assert(names.includes("bash"), "official persistent bash tool is not registered in the CLI context");
@@ -1612,14 +1612,14 @@ async function executeOfficialRaw(ctx, agent, name, command, signal = undefined,
     signalAborted: signal?.aborted === true,
   });
   try {
-    // alpha.3 dispatches complete model-call batches through the selected executor.
+    // alpha.3 dispatches complete model-call batches through the selected root registry.
     const batch = await tools.execute({
       calls: [{ type: "tool-call", id: callId, name, arguments: JSON.stringify({ ...extraArguments, command }) }],
       agent,
       signal: signal ?? new AbortController().signal,
     });
     assert(batch.results?.length === 1 && batch.results[0]?.callId === callId,
-      "official native executor returned an uncorrelated single-call batch");
+      "official native root registry returned an uncorrelated single-call batch");
     const result = batch.results[0].result;
     const text = officialResultText(result);
     appendCaseDiagnostic("tools.execute.return", {
@@ -1860,7 +1860,7 @@ async function persistentState(ctx) {
     });
     agent = handle?.agent;
     assert(agent !== undefined, "official agent factory returned no agent");
-    assert(typeof tools.executable === "function" && tools.executable("bash", agent) !== undefined,
+    assert(typeof tools.get === "function" && tools.get("bash", agent) !== undefined,
       "official persistent bash tool is not visible to the created agent");
     authorizePersistentShell(agent);
     const first = await executeOfficialTool(
@@ -2093,7 +2093,7 @@ async function officialOneShot(ctx, toolName, mode, command, description) {
     const agent = handle?.agent;
     assert(agent !== undefined, `official agent factory returned no agent for ${toolName}`);
     const tools = ctx.get("tools");
-    assert(typeof tools?.executable === "function" && tools.executable(toolName, agent) !== undefined,
+    assert(typeof tools?.get === "function" && tools.get(toolName, agent) !== undefined,
       `official ${toolName} tool is not visible to the created agent`);
     if (typeof agent.session?.append === "function") {
       agent.session.append("sandbox/mode", { mode });
@@ -2136,7 +2136,7 @@ async function officialMalformedUtf8CapForTool(ctx, toolName, mode) {
     const agent = handle?.agent;
     assert(agent !== undefined, "official agent factory returned no agent for malformed UTF-8 cap");
     const tools = ctx.get("tools");
-    assert(typeof tools?.executable === "function" && tools.executable(toolName, agent) !== undefined,
+    assert(typeof tools?.get === "function" && tools.get(toolName, agent) !== undefined,
       "official " + toolName + " tool is not visible to the created agent");
     if (typeof agent.session?.append === "function") {
       agent.session.append("sandbox/mode", { mode });
@@ -2196,7 +2196,7 @@ async function officialGitBashMalformedUtf8StderrCap(ctx) {
     const agent = handle?.agent;
     assert(agent !== undefined, "official agent factory returned no agent for Git Bash stderr cap");
     const tools = ctx.get("tools");
-    assert(typeof tools?.executable === "function" && tools.executable("git_bash", agent) !== undefined,
+    assert(typeof tools?.get === "function" && tools.get("git_bash", agent) !== undefined,
       "official git_bash tool is not visible to the created agent");
     if (typeof agent.session?.append === "function") {
       agent.session.append("sandbox/mode", { mode: "danger-full-access" });
@@ -2257,7 +2257,7 @@ async function officialWslMergedStderrCap(ctx) {
     const agent = handle?.agent;
     assert(agent !== undefined, "official agent factory returned no agent for WSL merged stderr cap");
     const tools = ctx.get("tools");
-    assert(typeof tools?.executable === "function" && tools.executable("wsl_bash", agent) !== undefined,
+    assert(typeof tools?.get === "function" && tools.get("wsl_bash", agent) !== undefined,
       "official wsl_bash tool is not visible to the created agent");
     if (typeof agent.session?.append === "function") {
       agent.session.append("sandbox/mode", { mode: "workspace-write" });
@@ -2370,7 +2370,7 @@ async function officialGitBashWorkdirDefaultsV2(ctx) {
       "official sandbox policy workspaceRoot differed from the agent workspace: " +
       sanitized(policyWorkspaceRoot));
     const tools = ctx.get("tools");
-    assert(typeof tools?.executable === "function" && tools.executable("git_bash", agent) !== undefined,
+    assert(typeof tools?.get === "function" && tools.get("git_bash", agent) !== undefined,
       "official git_bash tool is not visible to the created agent");
     if (typeof agent.session?.append === "function") {
       agent.session.append("sandbox/mode", { mode: "danger-full-access" });
@@ -2684,7 +2684,7 @@ async function powerShellTool(ctx) {
     handle = await createProbeAgent(ctx, { sessionId: randomUUID(), meta: { cwd: WORKSPACE } });
     const agent = handle?.agent;
     assert(agent !== undefined, "official agent factory returned no agent for PowerShell");
-    assert(typeof tools.executable === "function" && tools.executable("pwsh", agent) !== undefined,
+    assert(typeof tools.get === "function" && tools.get("pwsh", agent) !== undefined,
       "official PowerShell tool is not visible to the created agent");
     const result = await executeOfficialTool(
       ctx,

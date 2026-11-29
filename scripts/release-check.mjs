@@ -5,7 +5,7 @@
  *
  * The script deliberately does not invoke `npm publish`, `git push`, or mutate
  * a user's host profile. The temporary profile install is local and offline;
- * Desktop and CLI 0.2.2-alpha.3 bundles resolve from the installed host, and every result is
+ * Desktop and CLI 0.2.3-alpha.3 bundles resolve from the installed host, and every result is
  * reported as PASS/FAIL/SKIP.
  */
 
@@ -35,8 +35,8 @@ const root = resolve(import.meta.dirname, "..");
 const packageJsonPath = join(root, "package.json");
 const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
 const expectedName = "dsh-plugin-bash-wsl";
-const expectedVersion = "0.2.5";
-const expectedCliVersion = "0.2.2-alpha.3";
+const expectedVersion = "0.2.6";
+const expectedCliVersion = "0.2.3-alpha.3";
 const expectedSecurityModes = ["read-only", "workspace-write", "danger-full-access"];
 const requiredSecurityCheckIds = [
   "SEC-01 WSL capability preflight",
@@ -1100,7 +1100,7 @@ function validateD16Evidence(evidence, tarball, options = {}) {
     "adapter reports a protocol failure");
   require(isSha256(adapter.sessionIdSha256), "owned session identity hash is missing");
   require(adapter.fixture === "gui-human-canonical-20261010-2340", "owned canonical fixture identity mismatch");
-  require(adapter.runtime === "DeepSeek Harness Desktop 0.2.2-alpha.3", "Desktop alpha.3 runtime identity mismatch");
+  require(adapter.runtime === "DeepSeek Harness Desktop 0.2.3-alpha.3", "Desktop alpha.3 runtime identity mismatch");
   require(isSha256(expectedTgzSha256) && adapter.tgzSha256 === expectedTgzSha256,
     "adapter TGZ SHA does not match this gate's fresh pack");
   if (candidateMode) {
@@ -1415,7 +1415,7 @@ function desktopRuntimeNegativeIsClean(evidence, oldTgz) {
     && evidence.acceptanceId === "D-14 old-version runtime rejection"
     && evidence.status === "PASS"
     && evidence.loaderStatus === "PASS"
-    && evidence.host?.desktopVersion === "0.2.2-alpha.3"
+    && evidence.host?.desktopVersion === "0.2.3-alpha.3"
     && evidence.host?.executableSha256 === fileSha256(paths.executable)
     && evidence.host?.appAsarSha256 === fileSha256(paths.asar)
     && evidence.fixture?.name === expectedName
@@ -1500,9 +1500,9 @@ function assertPackageMetadata() {
     record("package metadata", "FAIL", `name=${packageJson.name}, expected ${expectedName}`);
   } else if (packageJson.version !== expectedVersion) {
     record("package metadata", "FAIL", `version=${packageJson.version}, expected ${expectedVersion}`);
-  } else if (packageJson.engines?.node !== ">=24.9.0") {
+  } else if (packageJson.engines?.node !== "^24.22.3 || >=26.13.1") {
     record("package metadata", "FAIL", `engines.node=${packageJson.engines?.node}`);
-  } else if (packageJson.engines?.dsh !== "0.2.2-alpha.3") {
+  } else if (packageJson.engines?.dsh !== "0.2.3-alpha.3") {
     record("package metadata", "FAIL", `engines.dsh=${packageJson.engines?.dsh}`);
   } else {
     const peerEntries = Object.entries(packageJson.peerDependencies ?? {});
@@ -1535,7 +1535,7 @@ function assertPackageMetadata() {
     } else {
       record("package metadata", "PASS", `${expectedName}@${expectedVersion}, exact Desktop/CLI peer declarations, Node ${packageJson.engines.node}`);
       const dshPeerNames = requiredPeers.filter((name) => name !== "@deepseek-ai/cordis");
-      const expectedDshPeerSpec = "0.2.2-alpha.3";
+      const expectedDshPeerSpec = "0.2.3-alpha.3";
       const currentHostMissing = dshPeerNames.filter((name) => {
         const spec = String(packageJson.peerDependencies[name]);
         return spec !== expectedDshPeerSpec;
@@ -1544,7 +1544,7 @@ function assertPackageMetadata() {
         ? `all DSH peers equal ${expectedDshPeerSpec}`
         : `DSH peers must equal ${expectedDshPeerSpec}: ${currentHostMissing.join(",")}`);
       const cordisSpec = String(packageJson.peerDependencies["@deepseek-ai/cordis"]);
-      const expectedCordisSpec = "4.0.6-alpha.2";
+      const expectedCordisSpec = "4.2.0-alpha.2";
       record("Cordis peer matrix", cordisSpec === expectedCordisSpec ? "PASS" : "FAIL", cordisSpec === expectedCordisSpec
         ? `Cordis peer equals ${expectedCordisSpec}`
         : `Cordis peer must equal ${expectedCordisSpec}, received ${cordisSpec}`);
@@ -2267,7 +2267,7 @@ try {
         ?? desktopEvidence?.probeIdentity?.installedProbeObserverSha256,
       probeObserverHashesMatch: desktopEvidence?.probeIdentity?.probeObserverHashesMatch,
     }, sourceProbeIndexSha256);
-    const desktopRuntimeOk = desktopEvidence?.target === "Desktop 0.2.2-alpha.3 / plugin 0.2.5"
+    const desktopRuntimeOk = desktopEvidence?.target === "Desktop 0.2.3-alpha.3 / plugin 0.2.6"
       && desktopTopChecks.find((check) => check?.id === "desktop-runtime:version")?.status === "PASS";
     const desktopApprovalVariantOk = desktopEvidence?.approvalVariant?.mode === "no-remote-answerer"
       && desktopEvidence?.approvalVariant?.disabled === true
@@ -2374,7 +2374,7 @@ try {
       && desktopCapPhase?.close?.kill?.closeObserved === true
       && desktopCapPhase?.close?.kill?.reaped === true
       && desktopCapPhase?.close?.kill?.aliveAfter === false;
-    const desktopCapHostOk = desktopCapEvidence?.target === "Desktop 0.2.2-alpha.3 / plugin 0.2.5"
+    const desktopCapHostOk = desktopCapEvidence?.target === "Desktop 0.2.3-alpha.3 / plugin 0.2.6"
       && desktopCapEvidence?.package?.tgzSha256 === fileSha256(securityTgz)
       && probeIdentityIsClean({
         probeSourceIndexSha256: desktopCapEvidence?.probeIdentity?.sourceProbeIndexSha256,

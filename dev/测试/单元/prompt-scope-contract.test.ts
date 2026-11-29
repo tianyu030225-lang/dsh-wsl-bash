@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Context } from "@deepseek-ai/cordis";
 import SystemPrompt, { renderPrompt } from "@deepseek-ai/dsh-system-prompt";
-import { createRequire } from "node:module";
-import { realpathSync } from "node:fs";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { importHostModule, mountSessionProjections } from "../fixtures/installed-dsh.js";
 
 import {
   BASH_WSL_PROMPT_SECTION,
@@ -108,6 +105,7 @@ describe("system prompt scope and lifecycle", () => {
 
   it("only exposes the selected shell environment in the owning scope and removes it on unload", async () => {
     root = new Context();
+    await mountSessionProjections(root);
     serviceFiber = await root.plugin(SystemPrompt);
     const plugin = Object.assign(
       (ctx: Context) => registerBashWslSystemPrompt(ctx, "git-bash"),
@@ -135,14 +133,9 @@ describe("system prompt scope and lifecycle", () => {
 
   it("keeps global, WSL, Git Bash, and child-agent scopes isolated through the official dsh-scope API", async () => {
     root = new Context();
+    await mountSessionProjections(root);
     serviceFiber = await root.plugin(SystemPrompt);
-    const hostAnchor = realpathSync.native(
-      resolve(process.cwd(), "node_modules", "@deepseek-ai", "dsh", "package.json"),
-    );
-    const hostRequire = createRequire(hostAnchor);
-    const scopeApi = await import(
-      pathToFileURL(hostRequire.resolve("@deepseek-ai/dsh-scope")).href,
-    ) as {
+    const scopeApi = await importHostModule("@deepseek-ai/dsh-scope") as {
       createScope: (
         ctx: Context,
         key: object,

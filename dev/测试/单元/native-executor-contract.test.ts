@@ -1,5 +1,3 @@
-import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
 import { Context } from "@deepseek-ai/cordis";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import ToolsService from "@deepseek-ai/dsh-tools";
@@ -7,11 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { resolveConfig } from "../../../src/config.js";
 import { registerOneShotTools } from "../../../src/tools/register.js";
+import { importHostModule, mountSessionProjections } from "../fixtures/installed-dsh.js";
 
-const hostRequire = createRequire(createRequire(import.meta.url).resolve("@deepseek-ai/dsh/package.json"));
-
-async function setup(withExecutor = true) {
+async function setup(withRoot = true) {
   const ctx = new Context();
+  await mountSessionProjections(ctx);
   await ctx.plugin(SystemPrompt);
   await ctx.plugin(ToolsService);
   const spawn = vi.fn(() => { throw new Error("restricted Git Bash must start zero processes"); });
@@ -19,14 +17,14 @@ async function setup(withExecutor = true) {
     sandboxPolicy: { resolve: () => ({ mode: "workspace-write", workspaceRoot: "C:\\fixture" }) },
     subprocess: { spawn },
   };
-  // Use the real installed registry, schema validation, executor and pipeline;
+  // Use the real installed registry, schema validation and dispatch pipeline;
   // inject only the policy/process boundary so this is portable without WSL.
   registerOneShotTools({
     tools: ctx.tools,
     get: (name: string) => services[name],
   } as unknown as Context, resolveConfig());
-  if (withExecutor) {
-    await ctx.plugin(await import(pathToFileURL(hostRequire.resolve("@deepseek-ai/dsh-tool-executor-native")).href));
+  if (withRoot) {
+    await ctx.plugin(await importHostModule("@deepseek-ai/dsh-tool-registry-native"));
   }
   return { ctx, spawn };
 }
@@ -38,11 +36,11 @@ function input(args: Record<string, unknown>) {
   };
 }
 
-describe("alpha.3 installed native-executor compatibility", () => {
+describe("installed native root tool registry compatibility", () => {
   it("routes registered tools through batch dispatch and retains zero-process denial", async () => {
     const { ctx, spawn } = await setup();
     try {
-      expect(ctx.tools.executable("git_bash")).toBeDefined();
+      expect(ctx.tools.get("git_bash")).toBeDefined();
       const assembly = await ctx.systemPrompt.assemble({});
       expect(assembly.tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(["wsl_bash", "git_bash"]));
       const batch = await ctx.tools.execute(input({ command: "printf denied", description: "denied native execution" }));
@@ -64,11 +62,11 @@ describe("alpha.3 installed native-executor compatibility", () => {
     } finally { await ctx.fiber.dispose(); }
   });
 
-  it("fails closed when the host has no selected executor", async () => {
+  it("fails closed when the host has no selected root registry", async () => {
     const { ctx, spawn } = await setup(false);
     try {
-      await expect(ctx.tools.execute(input({ command: "printf denied", description: "missing executor" })))
-        .rejects.toThrow(/selected tool executor is unavailable/);
+      await expect(ctx.tools.execute(input({ command: "printf denied", description: "missing root registry" })))
+        .rejects.toMatchObject({ name: "ToolRegistryUnavailableError" });
       expect(spawn).not.toHaveBeenCalled();
     } finally { await ctx.fiber.dispose(); }
   });

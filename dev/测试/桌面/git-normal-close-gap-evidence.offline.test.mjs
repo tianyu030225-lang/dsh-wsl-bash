@@ -29,7 +29,9 @@ const RUN_OUTPUT_ROOT = join(ROOT, "测试", "运行产物");
 const EXPECTED = {
   modeId: "bash-git-bash",
   fixture: "gui-human-canonical-20261010-2340",
-  runtime: "DeepSeek Harness Desktop 0.2.2-alpha.3",
+  // Synthetic data follows the current aggregator. Real reports retain the
+  // host and driver hashes recorded at the time of that run.
+  runtime: "DeepSeek Harness Desktop 0.2.3-alpha.3",
   provider: "deepseek-account",
   model: "deepseek-flash",
   candidateSha256: "a".repeat(64),

@@ -1,6 +1,5 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { PresetDefinition } from "@deepseek-ai/dsh-agent-preset-registry";
-import type { Schema } from "js-yaml";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -18,12 +17,10 @@ async function readStandardPlugins(ctx: Context): Promise<PresetDefinition["plug
   const hostRequire = createDshHostRequire(ctx.profileContext.installAnchor);
   const registryRequire = createRequire(hostRequire.resolve("@deepseek-ai/dsh-agent-preset-registry"));
   const include = await import(pathToFileURL(registryRequire.resolve("@deepseek-ai/cordis-plugin-include")).href) as {
-    entryListSchema: Schema;
+    parseEntryYaml: (content: string) => unknown;
   };
-  const yaml = registryRequire("js-yaml") as typeof import("js-yaml");
-  const patch = yaml.load(
+  const patch = include.parseEntryYaml(
     readFileSync(hostRequire.resolve("@deepseek-ai/dsh-web-app/presets/standard.patch.yml"), "utf8"),
-    { schema: include.entryListSchema },
   );
   if (!Array.isArray(patch)) throw new Error("The host Standard preset must be a patch list");
   const rows: unknown[] = patch.flatMap((item: unknown) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Context } from "@deepseek-ai/cordis";
 import SystemPrompt, { renderPrompt } from "@deepseek-ai/dsh-system-prompt";
+import { mountSessionProjections } from "../fixtures/installed-dsh.js";
 
 import {
   BASH_WSL_PROMPT_SECTION,
@@ -53,6 +54,7 @@ describe("automatic Bash/WSL system-prompt contribution", () => {
 
   it("removes the section when the owning real SystemPrompt/Cordis plugin unloads", async () => {
     const root = new Context();
+    await mountSessionProjections(root);
     const serviceFiber = await root.plugin(SystemPrompt);
     const plugin = Object.assign(
       (ctx: Context) => registerBashWslSystemPrompt(ctx),
