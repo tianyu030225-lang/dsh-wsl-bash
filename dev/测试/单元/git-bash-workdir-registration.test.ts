@@ -195,6 +195,22 @@ describe("registered git_bash workspace-root working directory contract", () => 
     expect(spawn).not.toHaveBeenCalled();
   });
 
+  it("uses the host policy after the Session directory has been ensured", async () => {
+    const policy = { mode: "danger-full-access", workspaceRoot: "C:\\fixture" };
+    const { ctx, gitBash, spawn } = registerGitTool(policy);
+    ctx.workingDirectory.ensure.mockImplementation(async () => {
+      policy.mode = "workspace-write";
+      return policy.workspaceRoot;
+    });
+    const result = await gitBash.execute({ command: "printf ok", description: "policy refresh" }, {
+      agent: { id: "agent-a" },
+      callId: "policy-refresh",
+      signal: new AbortController().signal,
+    });
+    expect(result).toMatchObject({ sandbox: { mode: "workspace-write", denied: true } });
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
   it.each([undefined, ""]) (
     "requires a non-empty policy workspace root (%j) before subprocess access",
     async (workspaceRoot) => {

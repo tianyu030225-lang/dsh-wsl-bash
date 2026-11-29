@@ -34,11 +34,11 @@ interface OwnerFenceState {
   terminals: Context["terminals"];
   sandboxPolicy: Context["sandboxPolicy"];
 }
-const sandboxModeFences = new WeakMap<object, OwnerFenceState>();
+const sandboxFences = new WeakMap<object, OwnerFenceState>();
 
-function ensureSandboxModeFence(ctx: Context, owner: Agent): void {
+function ensureSandboxFence(ctx: Context, owner: Agent): void {
   const key = owner as unknown as object;
-  const existing = sandboxModeFences.get(key);
+  const existing = sandboxFences.get(key);
   if (existing !== undefined) {
     existing.terminals = ctx.terminals;
     existing.sandboxPolicy = ctx.sandboxPolicy;
@@ -48,7 +48,7 @@ function ensureSandboxModeFence(ctx: Context, owner: Agent): void {
     terminals: ctx.terminals,
     sandboxPolicy: ctx.sandboxPolicy,
   };
-  sandboxModeFences.set(key, state);
+  sandboxFences.set(key, state);
   // Structural test owners may not expose Cordis' event listener. Real DSH
   // Agents always do, so this preserves the production fence without making
   // the backend impossible to inject in unit tests.
@@ -57,15 +57,22 @@ function ensureSandboxModeFence(ctx: Context, owner: Agent): void {
     if (eventName !== "session/event") return;
     const [session, event] = args as [
       Agent["session"] | undefined,
-      { type?: string; data?: { mode?: SandboxMode } } | undefined,
+      { type?: string; data?: { mode?: SandboxMode; cwd?: string } } | undefined,
     ];
-    if (session !== owner.session || event?.type !== "sandbox/mode") return;
-    const current = state.sandboxPolicy.resolve({ session }).mode;
-    const next = event.data?.mode;
-    if (next === undefined || next === current || !state.terminals.hasOwnerActivity(owner)) return;
-    throw new Error(
-      `cannot change sandbox mode from "${current}" to "${next}" while persistent terminal sessions are open or being created; wait for creation to settle and close them first`,
-    );
+    if (session !== owner.session || (event?.type !== "sandbox/mode" && event?.type !== "workspace-root/change")) return;
+    if (!state.terminals.hasOwnerActivity(owner)) return;
+    const current = state.sandboxPolicy.resolve({ session });
+    if (event.type === "sandbox/mode" && event.data?.mode !== undefined && event.data.mode !== current.mode) {
+      throw new Error(
+        `cannot change sandbox mode from "${current.mode}" to "${event.data.mode}" while persistent terminal sessions are open or being created; wait for creation to settle and close them first`,
+      );
+    }
+    // DSH now derives the workspace from the Session's current directory.
+    // A live restricted shell's mounts still refer to its original root.
+    if (event.type === "workspace-root/change" && current.mode !== "danger-full-access"
+      && event.data?.cwd !== undefined && event.data.cwd !== current.workspaceRoot) {
+      throw new Error("cannot change the workspace root while a restricted WSL terminal is open or being created; close it first");
+    }
   }, { global: true });
 }
 
@@ -276,7 +283,7 @@ export class WslTerminalBackend implements TerminalBackend {
     if (executionConfig.shellArgs.some((arg) => arg.includes("\0"))) {
       throw new Error("dsh-plugin-bash-wsl: shellArgs must not contain NUL bytes");
     }
-    ensureSandboxModeFence(this.ctx, spec.owner);
+    ensureSandboxFence(this.ctx, spec.owner);
     const policyService = this.ctx.sandboxPolicy;
     if (policyService === undefined || typeof policyService.resolve !== "function") {
       throw new Error("dsh-plugin-bash-wsl: sandboxPolicy service is required");

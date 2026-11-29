@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.6 — 2026-11-29
+
+- Target [DSH `0.2.3-alpha.3`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3) exactly, with Cordis `4.2.0-alpha.2`, Schemastery `3.20.0-alpha.2` and Node.js `^24.22.3 || >=26.13.1`. Update the lockfile and remove the expired release-age exceptions from the previous dependency graph.
+- Compose both Bash modes using the installed host's Include YAML parser and current Standard preset. Update the CLI and Desktop probes to inspect the selected tool registry and exercise its correlated call batches. Verify prompt scope and disposal with the host's session projection service.
+- Resolve the effective one-shot policy after the host validates its current Session directory. Reject a workspace root change while a restricted WSL terminal would retain the old mount. Close the shell before switching workspaces.
+
 ## 0.2.5 — 2026-11-03
 
 - Target [DSH `0.2.2-alpha.3`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-alpha.3) exactly, with Cordis `4.0.6-alpha.2` and Schemastery `3.18.6-alpha.2`; keep Node.js `>=24.9.0`. Align metadata, lockfile, runtime/doctor guards and live CLI/Desktop qualification identities.

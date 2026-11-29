@@ -66,10 +66,10 @@ function createHostGitFixture(delayMs = 0): {
   const anchor = join(root, "node_modules", "@deepseek-ai", "dsh", "package.json");
   const shellPath = join(root, "Git", "bin", "bash.exe");
 
-  writeJson(anchor, { name: "@deepseek-ai/dsh", version: "0.2.2-alpha.3" });
+  writeJson(anchor, { name: "@deepseek-ai/dsh", version: "0.2.3-alpha.3" });
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh-terminal-bash", "package.json"), {
     name: "@deepseek-ai/dsh-terminal-bash",
-    version: "0.2.2-alpha.3",
+    version: "0.2.3-alpha.3",
     type: "module",
     exports: { ".": "./index.js" },
   });

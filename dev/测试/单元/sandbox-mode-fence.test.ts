@@ -40,8 +40,8 @@ function loadOfficialServices(): OfficialServices {
   };
 }
 
-describe("official session/projection sandbox-mode fence", () => {
-  it("rejects a mode event before commit while a persistent owner is active", async () => {
+describe("official session/projection sandbox fence", () => {
+  it("rejects changing permissions or the workspace mount before commit while a restricted owner is active", async () => {
     const { SessionStore, SessionProjectionRegistry, SandboxPolicyService } =
       loadOfficialServices();
     const root = new Context();
@@ -102,7 +102,14 @@ describe("official session/projection sandbox-mode fence", () => {
       expect((root as any).sessionProjections.stateOf(session, "sandboxMode"))
         .toBeNull();
 
+      const newRoot = resolve(SANDBOX_WORKSPACE, "another-workspace");
+      expect(() => session.append("workspace-root/change", { cwd: newRoot })).toThrow(
+        /cannot change the workspace root/i,
+      );
+      expect(session.seq).toBe(beforeSeq);
+
       terminals.hasOwnerActivity.mockReturnValue(false);
+      expect(() => session.append("workspace-root/change", { cwd: newRoot })).not.toThrow();
       expect(() => session.append("sandbox/mode", { mode: "read-only" })).not.toThrow();
       expect((root as any).sandboxPolicy.resolve({ session }).mode).toBe(
         "read-only",

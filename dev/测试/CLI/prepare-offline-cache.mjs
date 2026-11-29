@@ -22,7 +22,7 @@ try {
     private: true,
     dependencies: manifest.dependencies,
   }, null, 2) + "\n");
-  // Reuse exact version exceptions and build policy; no global cooldown bypass.
+  // Apply the repository's release-age and build policy in the fixture.
   writeFileSync(join(root, "pnpm-workspace.yaml"),
     readFileSync(join(PROJECT_ROOT, "pnpm-workspace.yaml"), "utf8") + "\nautoInstallPeers: false\n");
   const npmrc = join(root, "npmrc");

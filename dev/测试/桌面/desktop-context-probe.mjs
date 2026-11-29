@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Desktop 0.2.2-alpha.3 acceptance probe.
+ * Desktop 0.2.3-alpha.3 acceptance probe.
  *
  * The parent process uses the installed Desktop Electron executable and the
  * real app.asar runtime.  The child process starts the same Desktop profile
@@ -41,23 +41,23 @@ import { gunzipSync } from "node:zlib";
 const ROOT = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const TEST_ROOT = join(ROOT, "测试");
 const RUN_ROOT = join(TEST_ROOT, "运行产物");
-const EXPECTED_DESKTOP_VERSION = "0.2.2-alpha.3";
-const EXPECTED_PLUGIN_VERSION = "0.2.5";
+const EXPECTED_DESKTOP_VERSION = "0.2.3-alpha.3";
+const EXPECTED_PLUGIN_VERSION = "0.2.6";
 const EXPECTED_TOOLS = ["bash", "wsl_bash", "git_bash"];
 const DESKTOP_PEER_PACKAGES = {
-  "@deepseek-ai/cordis": new Set(["4.0.6-alpha.2"]),
-  "@deepseek-ai/dsh": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-agent": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-app-boot": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-sandbox": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-sandbox-policy": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-subprocess": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-system-prompt": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-terminal": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-tool-bash-persistent": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-tools": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-user-approval": new Set(["0.2.2-alpha.3"]),
-  "@deepseek-ai/dsh-working-directory": new Set(["0.2.2-alpha.3"]),
+  "@deepseek-ai/cordis": new Set(["4.2.0-alpha.2"]),
+  "@deepseek-ai/dsh": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-agent": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-app-boot": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-sandbox": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-sandbox-policy": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-subprocess": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-system-prompt": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-terminal": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-tool-bash-persistent": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-tools": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-user-approval": new Set(["0.2.3-alpha.3"]),
+  "@deepseek-ai/dsh-working-directory": new Set(["0.2.3-alpha.3"]),
 };
 const PROMPT_SECTION = "dsh-plugin-bash-wsl:usage";
 const MAX_LOG_CHARS = 8 * 1024;
@@ -1061,7 +1061,7 @@ async function childMain(argv) {
       if (!allowedVersions.has(version)) peerMismatches.push(`${packageName}:${version ?? "missing-version"}`);
     }
     addCheck(checks, "desktop-runtime:peer-manifests", peerMismatches.length === 0 ? "PASS" : "FAIL", peerMismatches.length === 0
-      ? "actual app.asar/dsh peer manifests match the exact 0.2.2-alpha.3 compatibility matrix"
+      ? "actual app.asar/dsh peer manifests match the exact 0.2.3-alpha.3 compatibility matrix"
       : "actual app.asar/dsh peer manifests contain a missing or unsupported version", {
       versions: peerVersions,
       mismatches: peerMismatches,
@@ -1278,10 +1278,10 @@ async function childMain(argv) {
       profileName: profileContext?.name ?? null,
       anchorBasename: profileContext?.installAnchor?.split(/[\\/]/).at(-1) ?? null,
     });
-    if (toolService === undefined || typeof toolService.schemas !== "function") {
+    if (toolService === undefined || typeof toolService.getAll !== "function") {
       addCheck(checks, "desktop-context:tools-service", "FAIL", "real Desktop context has no tools service");
     } else {
-      const schemas = toolService.schemas();
+      const schemas = toolService.getAll();
       const names = schemas.map((schema) => schema.name);
       const missing = expectedPlugin ? EXPECTED_TOOLS.filter((name) => !names.includes(name)) : EXPECTED_TOOLS.filter((name) => names.includes(name));
       const expectedRequiredParameters = {
@@ -1959,7 +1959,7 @@ async function main() {
   const report = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
-    target: "Desktop 0.2.2-alpha.3 / plugin 0.2.5",
+    target: "Desktop 0.2.3-alpha.3 / plugin 0.2.6",
     checks: [],
     phases: [],
     cleanup: {},
@@ -2001,7 +2001,7 @@ async function main() {
       && runtimeDescriptor.platform === "win32"
       && runtimeDescriptor.arch === "x64";
     addCheck(report, "desktop-runtime:version", appVersionOk && dshVersionOk && descriptorOk ? "PASS" : "FAIL", appVersionOk && dshVersionOk && descriptorOk
-      ? "actual app.asar and desktop-runtime descriptor are 0.2.2-alpha.3"
+      ? "actual app.asar and desktop-runtime descriptor are 0.2.3-alpha.3"
       : "actual installed Desktop runtime version or platform metadata does not match the target", {
       appVersion: appManifest.version,
       runtimeVersion: dshManifest.version,
@@ -2123,7 +2123,7 @@ async function main() {
     const installedOk = existsSync(installedPackage) && jsonFile(installedPackage).version === EXPECTED_PLUGIN_VERSION;
     addCheck(report, "desktop-profile:offline-install", installedOk ? "PASS" : "FAIL", installedOk
       ? "local TGZ is installed in the isolated desktop profile"
-      : "isolated profile did not contain dsh-plugin-bash-wsl@0.2.5 after install", {
+      : "isolated profile did not contain dsh-plugin-bash-wsl@0.2.6 after install", {
       packagePath: "profiles/desktop/node_modules/dsh-plugin-bash-wsl/package.json",
       installer: "bundled Desktop pnpm with isolated store/cache (no legacy-peer-deps)",
       closeObserved: install.cleanup?.closeObserved ?? false,
@@ -2473,7 +2473,7 @@ async function run() {
     report = {
       schemaVersion: 1,
       generatedAt: new Date().toISOString(),
-      target: "Desktop 0.2.2-alpha.3 / plugin 0.2.5",
+      target: "Desktop 0.2.3-alpha.3 / plugin 0.2.6",
       checks: [{ id: "desktop-probe:uncaught", status: "FAIL", detail: sanitize(error) }],
       phases: [],
       cleanup: {},

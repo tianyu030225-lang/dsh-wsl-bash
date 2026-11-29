@@ -244,8 +244,10 @@ export function registerOneShotTools(
       }],
     },
     async execute(args, exec) {
-      const standingPolicy = resolvePolicy(ctx, exec);
+      // ensure() can restore the Session directory. Resolve the host's current
+      // workspace and permissions after that operation, independently of workdir.
       const workdir = await currentWorkdir(ctx, exec, args.workdir);
+      const standingPolicy = resolvePolicy(ctx, exec);
       const executionArgs = {
         ...args,
         ...(workdir === undefined ? {} : { workdir }),
@@ -284,11 +286,11 @@ export function registerOneShotTools(
       }],
     },
     async execute(args, exec) {
+      const workdir = await currentWorkdir(ctx, exec, args.workdir);
       const standingPolicy = resolvePolicy(ctx, exec);
       if (typeof standingPolicy.workspaceRoot !== "string" || standingPolicy.workspaceRoot.length === 0) {
         throw new Error("git_bash: execution requires immutable sandboxPolicy.workspaceRoot");
       }
-      const workdir = await currentWorkdir(ctx, exec, args.workdir);
       const executionArgs = {
         ...args,
         ...(workdir === undefined ? {} : { workdir }),

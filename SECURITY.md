@@ -1,6 +1,6 @@
 # Security model
 
-This is the security contract for plugin `dsh-plugin-bash-wsl` `0.2.5`, supporting Desktop and CLI DSH `0.2.2-alpha.3` only. DSH `0.2.0-rc.2`/`0.2.1-alpha.1` remain on plugin `0.2.0`, and old DSH `0.1.0-rc.6` remains on plugin `0.1.0`. It records deliberate limits and required fail-closed behavior. A test contradicting this contract blocks release; never weaken it to make an implementation pass.
+This is the security contract for plugin `dsh-plugin-bash-wsl` `0.2.6`, supporting Desktop and CLI DSH `0.2.3-alpha.3` only. DSH `0.2.0-rc.2`/`0.2.1-alpha.1` remain on plugin `0.2.0`, and old DSH `0.1.0-rc.6` remains on plugin `0.1.0`. It records deliberate limits and required fail-closed behavior. A test contradicting this contract blocks release; never weaken it to make an implementation pass.
 
 ## Assets and trust boundaries
 
@@ -27,6 +27,8 @@ Before any WSL Bash startup, the launcher uses fixed `/usr/bin/env` and removes 
 Standalone doctor uses defaults/environment overrides and module-resolution version discovery; it does not parse profile patches or prove the running Desktop/CLI version. Embedders may pass the real `installAnchor`; invalid discovery becomes a failed version check. Defaults are Ubuntu and `C:\Windows\System32\wsl.exe`, with `DSH_WSL_DISTRO`, `DSH_WSL_PATH` and `DSH_GIT_BASH_PATH` overrides. Workspace mapping defaults to cwd. Doctor is read-only and never changes host/profile state.
 
 The persistent session stores its effective mode at creation. A later request cannot upgrade or downgrade it in place. A wider approved operation is a new one-shot invocation with the exact command and cwd, followed by normal cleanup.
+
+DSH derives its policy root from the Session's current directory. One-shot tools resolve that policy after the host validates the directory. A restricted WSL terminal keeps its original mount, so a workspace change is rejected until the owner closes the terminal or creation fails and cleanup completes.
 
 ### Git Bash
 
@@ -84,4 +86,4 @@ Before a release candidate, run the source-tree gate and retain separate CLI and
 
 ## Attribution
 
-This package is MIT-licensed. Version `0.2.5` uses the public plugin seams of DSH Desktop and CLI `0.2.2-alpha.3`. The terminal state machine originally adapted from `0.1.0-rc.6` retains its attribution in `src/terminal/session.ts` and `NOTICE`; that attribution is not an old-host compatibility declaration. Any copied or adapted code from DSH or third-party audited projects must keep the source license/copyright notice and identify the source and version here or beside the adaptation. No security guarantee from a referenced project is being imported by reference.
+This package is MIT-licensed. Version `0.2.6` uses the public plugin seams of DSH Desktop and CLI `0.2.3-alpha.3`. The terminal state machine originally adapted from `0.1.0-rc.6` retains its attribution in `src/terminal/session.ts` and `NOTICE`; that attribution is not an old-host compatibility declaration. Any copied or adapted code from DSH or third-party audited projects must keep the source license/copyright notice and identify the source and version here or beside the adaptation. No security guarantee from a referenced project is being imported by reference.

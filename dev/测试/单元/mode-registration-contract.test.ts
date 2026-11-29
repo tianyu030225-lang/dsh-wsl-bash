@@ -28,7 +28,7 @@ function writeText(path: string, text: string): void {
   writeFileSync(path, text, "utf8");
 }
 
-function createHostAnchor(version = "0.2.2-alpha.3"): string {
+function createHostAnchor(version = "0.2.3-alpha.3"): string {
   mkdirSync(artifactRoot, { recursive: true });
   const root = mkdtempSync(join(artifactRoot, "unit-mode-host-"));
   temporaryRoots.push(root);
@@ -84,21 +84,26 @@ function createHostPresetFixture(): {
 
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh", "package.json"), {
     name: "@deepseek-ai/dsh",
-    version: "0.2.2-alpha.3",
+    version: "0.2.3-alpha.3",
   });
   writeJson(join(root, "node_modules", "@deepseek-ai", "cordis-plugin-include", "package.json"), {
     name: "@deepseek-ai/cordis-plugin-include",
-    version: "1.0.11-alpha.2",
+    version: "1.2.0-alpha.2",
     type: "module",
     exports: { ".": "./index.js" },
   });
   writeText(
     join(root, "node_modules", "@deepseek-ai", "cordis-plugin-include", "index.js"),
-    'export const entryListSchema = { hostMarker: "host-entry-list-schema" };\n',
+    [
+      "export function parseEntryYaml(text) {",
+      "  if (text !== 'host standard patch\\n') throw new Error('unexpected host Standard patch');",
+      `  return ${JSON.stringify(patch)};`,
+      "}",
+    ].join("\n"),
   );
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh-agent-preset-registry", "package.json"), {
     name: "@deepseek-ai/dsh-agent-preset-registry",
-    version: "0.2.2-alpha.3",
+    version: "0.2.3-alpha.3",
     type: "module",
     exports: { ".": "./index.js" },
   });
@@ -111,23 +116,9 @@ function createHostPresetFixture(): {
       "}",
     ].join("\n"),
   );
-  writeJson(join(root, "node_modules", "js-yaml", "package.json"), {
-    name: "js-yaml",
-    version: "4.2.0",
-    main: "index.cjs",
-  });
-  writeText(
-    join(root, "node_modules", "js-yaml", "index.cjs"),
-    [
-      "exports.load = function load(_text, options) {",
-      "  if (options?.schema?.hostMarker !== 'host-entry-list-schema') throw new Error('host entryListSchema was not used');",
-      `  return ${JSON.stringify(patch)};`,
-      "};",
-    ].join("\n"),
-  );
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh-web-app", "package.json"), {
     name: "@deepseek-ai/dsh-web-app",
-    version: "0.2.2-alpha.3",
+    version: "0.2.3-alpha.3",
   });
   writeText(
     join(root, "node_modules", "@deepseek-ai", "dsh-web-app", "presets", "standard.patch.yml"),
@@ -332,21 +323,19 @@ describe("host Standard composition and shell mode registration", () => {
     for (const disposer of disposers) expect(disposer).toHaveBeenCalledOnce();
   });
 
-  it("parses the installed alpha.3 Standard patch with official js-yaml/!!js and preserves the full plugin tree", async () => {
+  it("preserves the installed Standard tree and its unevaluated !!js nodes with the host Include parser", async () => {
     const anchor = realpathSync.native(
       resolve(process.cwd(), "node_modules", "@deepseek-ai", "dsh", "package.json"),
     );
     const hostRequire = createRequire(anchor);
     const include = await import(
       pathToFileURL(hostRequire.resolve("@deepseek-ai/cordis-plugin-include")).href,
-    ) as { entryListSchema: unknown };
-    const yaml = hostRequire("js-yaml") as typeof import("js-yaml");
-    const parsed = yaml.load(
+    ) as { parseEntryYaml: (source: string) => unknown };
+    const parsed = include.parseEntryYaml(
       readFileSync(
         hostRequire.resolve("@deepseek-ai/dsh-web-app/presets/standard.patch.yml"),
         "utf8",
       ),
-      { schema: include.entryListSchema as any },
     );
     expect(Array.isArray(parsed)).toBe(true);
     const rows = (parsed as any[]).flatMap((item) =>

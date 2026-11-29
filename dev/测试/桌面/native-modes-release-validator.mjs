@@ -309,7 +309,7 @@ export function qualifyGitNormalCloseGapForRoster(evidence, gitBinding, options)
       runOutputRoot: options.runOutputRoot,
       modeId: "bash-git-bash",
       fixture: "gui-human-canonical-20261010-2340",
-      runtime: "DeepSeek Harness Desktop 0.2.2-alpha.3",
+      runtime: "DeepSeek Harness Desktop 0.2.3-alpha.3",
       provider: "deepseek-account",
       model: "deepseek-flash",
       candidateSha256: options.candidateSha256,

@@ -43,8 +43,8 @@ import { readDesktopRuntimeIdentity } from "./gui-candidate-binding.mjs";
 const ROOT = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const TEST_ROOT = join(ROOT, "测试");
 const RUN_ROOT = join(TEST_ROOT, "运行产物");
-const EXPECTED_DESKTOP_VERSION = "0.2.2-alpha.3";
-const EXPECTED_PLUGIN_VERSION = "0.2.5";
+const EXPECTED_DESKTOP_VERSION = "0.2.3-alpha.3";
+const EXPECTED_PLUGIN_VERSION = "0.2.6";
 const EXPECTED_MODE_IDS = ["bash-wsl", "bash-git-bash"];
 const EXPECTED_MODE_NAMES = {
   "bash-wsl": "WSL 模式",
@@ -351,7 +351,7 @@ function inspectTarball(tgz) {
   const dependencyKeys = Object.keys(dependencies).sort();
   const peerRangeOk = manifest?.engines?.dsh === EXPECTED_DESKTOP_VERSION
     && Object.entries(peerVersions).every(([name, version]) =>
-      version === (name === "@deepseek-ai/cordis" ? "4.0.6-alpha.2" : EXPECTED_DESKTOP_VERSION));
+      version === (name === "@deepseek-ai/cordis" ? "4.2.0-alpha.2" : EXPECTED_DESKTOP_VERSION));
   const dependencyShapeOk = dependencyKeys.length === 1
     && dependencyKeys[0] === "@deepseek-ai/schemastery";
   const packageStatus = manifest?.name === "dsh-plugin-bash-wsl"
@@ -1704,14 +1704,13 @@ async function readOfficialStandard(installAnchor) {
   const hostRequire = createRequire(installAnchor);
   const registryRequire = createRequire(hostRequire.resolve("@deepseek-ai/dsh-agent-preset-registry"));
   const include = await import(pathToFileURL(registryRequire.resolve("@deepseek-ai/cordis-plugin-include")).href);
-  const yaml = registryRequire("js-yaml");
   const patchPath = hostRequire.resolve("@deepseek-ai/dsh-web-app/presets/standard.patch.yml");
-  const patch = yaml.load(readFileSync(patchPath, "utf8"), { schema: include.entryListSchema });
+  const patch = include.parseEntryYaml(readFileSync(patchPath, "utf8"));
   if (!Array.isArray(patch)) throw new Error("official standard.patch.yml is not an entry-list patch");
   const rows = patch.flatMap((item) => item && typeof item === "object" && Array.isArray(item.insert) ? item.insert : []);
   const standard = rows.find((row) => row && row.name === "@deepseek-ai/dsh-agent-preset" && row.config?.id === "standard");
   if (!Array.isArray(standard?.config?.plugins)) throw new Error("official Standard preset row was not found");
-  return { plugins: standard.config.plugins, yaml, include, patchPath };
+  return { plugins: standard.config.plugins, parseEntryYaml: include.parseEntryYaml, patchPath };
 }
 
 function findRows(rows, predicate, output = []) {
@@ -1729,11 +1728,11 @@ function rowId(row) {
 }
 
 function schemaNames(service, scope = undefined) {
-  return typeof service?.schemas === "function" ? service.schemas(scope).map((schema) => schema.name) : [];
+  return typeof service?.getAll === "function" ? service.getAll(scope).map((tool) => tool.name) : [];
 }
 
 function toolFingerprint(service, name, scope = undefined) {
-  const tool = service?.executable?.(name, scope);
+  const tool = service?.get?.(name, scope);
   if (tool === undefined) return { exists: false };
   return {
     exists: true,
@@ -2290,7 +2289,7 @@ async function enabledChildMain(argv) {
     const initialDefault = presets.defaultId;
     const initialRoster = await presets.remoteExportList();
     const initialStandard = await presets.readDocument("standard");
-    const initialStandardParsed = standard.yaml.load(initialStandard.content, { schema: standard.include.entryListSchema });
+    const initialStandardParsed = standard.parseEntryYaml(initialStandard.content);
     const initialStandardHash = sha256Bytes(JSON.stringify(initialStandardParsed));
     const registeredModes = await waitFor(async () => {
       const roster = await presets.remoteExportList();
@@ -2337,7 +2336,7 @@ async function enabledChildMain(argv) {
       appendCheckDiagnostic({ type: "mode-begin", modeId, scope: scope ?? null });
       const mode = await presets.resolve(modeId);
       const document = await presets.readDocument(modeId);
-      const rows = standard.yaml.load(document.content, { schema: standard.include.entryListSchema });
+      const rows = standard.parseEntryYaml(document.content);
       const flat = flattenRows(rows);
       const flatNames = flat.map((row) => row.name).filter((name) => typeof name === "string");
       const modeOwnedRows = new Set([PLUGIN_ROW_NAME, PERSISTENT_ROW_NAME, "@deepseek-ai/dsh-terminal"]);
@@ -4388,7 +4387,7 @@ async function enabledChildMain(argv) {
     }
     const finalDefault = presets.defaultId;
     const finalStandard = await presets.readDocument("standard");
-    const finalStandardParsed = standard.yaml.load(finalStandard.content, { schema: standard.include.entryListSchema });
+    const finalStandardParsed = standard.parseEntryYaml(finalStandard.content);
     addCheck(evidence, "stock-default-after-unload", finalDefault === initialDefault && sha256Bytes(JSON.stringify(finalStandardParsed)) === initialStandardHash && (await presets.resolve("standard")).id === "standard" ? "PASS" : "FAIL",
       finalDefault === initialDefault ? "selected default and Standard declaration remain unchanged after mode unload" : "selected default or Standard declaration changed after mode unload", {
         defaultBefore: initialDefault,

@@ -95,8 +95,8 @@ async function loadWebSocketConstructor() {
   const cliAnchor = join(appData, "npm", "node_modules", "@deepseek-ai", "dsh", "package.json");
   if (!existsSync(cliAnchor)) throw new Error("matching Windows CLI DSH package is missing");
   const cliManifest = JSON.parse(readFileSync(cliAnchor, "utf8"));
-  if (cliManifest.version !== "0.2.2-alpha.3") {
-    throw new Error(`Windows CLI DSH ${String(cliManifest.version)} does not match Desktop 0.2.2-alpha.3`);
+  if (cliManifest.version !== "0.2.3-alpha.3") {
+    throw new Error(`Windows CLI DSH ${String(cliManifest.version)} does not match Desktop 0.2.3-alpha.3`);
   }
   const hostRequire = createRequire(cliAnchor);
   const modulePath = hostRequire.resolve("ws");
@@ -1618,7 +1618,7 @@ async function main() {
     },
     status: "RUNNING",
     fixture: FIXTURE_ID,
-    runtime: "DeepSeek Harness Desktop 0.2.2-alpha.3",
+    runtime: "DeepSeek Harness Desktop 0.2.3-alpha.3",
     tgzSha256,
     candidateBinding: {
       tgzRelativePath: candidate.tgzRelativePath,
