@@ -10,6 +10,9 @@ export function importHostModule(name: string) {
 }
 
 export async function mountSessionProjections(ctx: Context) {
+  // DSH 0.3 stores projection state on sessionData. With no persistence
+  // provider mounted, the official service keeps the fixture in memory.
+  await ctx.plugin((await importHostModule("@deepseek-ai/dsh-session-data-persisted")).PersistedSessionDataService);
   const { SessionProjectionRegistry } = await importHostModule("@deepseek-ai/dsh-session-projection");
   return ctx.plugin(SessionProjectionRegistry);
 }

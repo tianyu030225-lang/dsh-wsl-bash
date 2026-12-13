@@ -28,7 +28,7 @@ function writeText(path: string, text: string): void {
   writeFileSync(path, text, "utf8");
 }
 
-function createHostAnchor(version = "0.2.3-alpha.3"): string {
+function createHostAnchor(version = "0.3.0-rc.1"): string {
   mkdirSync(artifactRoot, { recursive: true });
   const root = mkdtempSync(join(artifactRoot, "unit-mode-host-"));
   temporaryRoots.push(root);
@@ -84,11 +84,11 @@ function createHostPresetFixture(): {
 
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh", "package.json"), {
     name: "@deepseek-ai/dsh",
-    version: "0.2.3-alpha.3",
+    version: "0.3.0-rc.1",
   });
   writeJson(join(root, "node_modules", "@deepseek-ai", "cordis-plugin-include", "package.json"), {
     name: "@deepseek-ai/cordis-plugin-include",
-    version: "1.2.0-alpha.2",
+    version: "1.2.0",
     type: "module",
     exports: { ".": "./index.js" },
   });
@@ -103,7 +103,7 @@ function createHostPresetFixture(): {
   );
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh-agent-preset-registry", "package.json"), {
     name: "@deepseek-ai/dsh-agent-preset-registry",
-    version: "0.2.3-alpha.3",
+    version: "0.3.0-rc.1",
     type: "module",
     exports: { ".": "./index.js" },
   });
@@ -118,7 +118,7 @@ function createHostPresetFixture(): {
   );
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh-web-app", "package.json"), {
     name: "@deepseek-ai/dsh-web-app",
-    version: "0.2.3-alpha.3",
+    version: "0.3.0-rc.1",
   });
   writeText(
     join(root, "node_modules", "@deepseek-ai", "dsh-web-app", "presets", "standard.patch.yml"),
@@ -166,7 +166,7 @@ describe("mode configuration contract", () => {
 });
 
 describe("official persistent Bash backend injection contract", () => {
-  it("declares every service required by the installed alpha.3 official backend", async () => {
+  it("declares every service required by the installed official backend", async () => {
     const anchor = realpathSync.native(
       resolve(process.cwd(), "node_modules", "@deepseek-ai", "dsh", "package.json"),
     );
@@ -271,7 +271,7 @@ describe("host Standard composition and shell mode registration", () => {
       "WSL 模式",
       "Git Bash 模式",
     ]);
-    expect(registrations.map((definition) => definition.order)).toEqual([5, 6]);
+    expect(registrations.map((definition) => definition.order)).toEqual([6, 7]);
     expect(registrations[0]?.plugins).toHaveLength(fixture.standardPlugins.length);
 
     for (const [index, definition] of registrations.entries()) {
@@ -372,6 +372,14 @@ describe("host Standard composition and shell mode registration", () => {
     await registerShellModes(ctx, resolveConfig());
 
     expect(registrations).toHaveLength(2);
+    const stockOrders = ["standard", "chat", "ptc", "minimal", "cordis"].map((id) => {
+      const patch = include.parseEntryYaml(readFileSync(
+        hostRequire.resolve(`@deepseek-ai/dsh-web-app/presets/${id}.patch.yml`), "utf8",
+      )) as any[];
+      return patch.flatMap((item) => item.insert ?? []).find((row) => row.config?.id === id).config.order;
+    });
+    expect(registrations[0].order).toBeGreaterThan(Math.max(...stockOrders));
+    expect(registrations[1].order).toBeGreaterThan(registrations[0].order);
     const expectedPlugins = standardPlugins.filter(
       (plugin) => plugin.name !== "@deepseek-ai/dsh-tool-bash",
     );

@@ -41,8 +41,8 @@ export const WINDOWS_CLI_ENTRY_DEFAULT = WINDOWS_USER_PROFILE === undefined
   ? ""
   : `${WINDOWS_USER_PROFILE}\\AppData\\Roaming\\npm\\node_modules\\@deepseek-ai\\dsh\\lib\\bin.js`;
 export const WINDOWS_NODE_DEFAULT = "node.exe";
-export const EXPECTED_CLI_VERSION = "0.2.3-alpha.3";
-export const EXPECTED_PLUGIN_VERSION = "0.2.6";
+export const EXPECTED_CLI_VERSION = "0.3.0-rc.1";
+export const EXPECTED_PLUGIN_VERSION = "0.2.7";
 export const MAX_CHILD_OUTPUT_BYTES = 2 * 1024 * 1024;
 // Test-only override applied inside each isolated profile.  Production plugin
 // files and the source patch remain untouched; this makes the persistent-shell
@@ -221,7 +221,7 @@ export function assertWindowsCliAvailable() {
   }
   const entryPath = toLocalPath(entryWindowsPath);
   if (!existsSync(packagePath) || !existsSync(entryPath)) {
-    throw new SkipError("Windows CLI 0.2.3-alpha.3 package or entry was not found");
+    throw new SkipError("Windows CLI 0.3.0-rc.1 package or entry was not found");
   }
   const manifest = JSON.parse(readFileSync(packagePath, "utf8"));
   if (manifest.name !== "@deepseek-ai/dsh") {
@@ -498,20 +498,21 @@ export function resolvePluginTgz() {
     if (!existsSync(toLocalPath(windows))) throw new SkipError("plugin TGZ does not exist");
     return windows;
   }
-  const candidateRoots = [PROJECT_ROOT, RUN_ROOT];
+  const candidateRoots = [PROJECT_ROOT, join(PROJECT_ROOT, ".packages"), RUN_ROOT];
+  const filename = `dsh-plugin-bash-wsl-${EXPECTED_PLUGIN_VERSION}.tgz`;
   const candidates = candidateRoots.flatMap((root) => {
     if (!existsSync(root)) return [];
     return readdirSync(root, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && /^dsh-plugin-bash-wsl-0\.2\.2(?:-[^/]*)?\.tgz$/i.test(entry.name))
+      .filter((entry) => entry.isFile() && entry.name === filename)
       .map((entry) => join(root, entry.name));
   });
   if (candidates.length === 0) {
-    throw new SkipError("no dsh-plugin-bash-wsl-0.2.6 TGZ; set DSH_PLUGIN_TGZ to the built package");
+    throw new SkipError(`no ${filename}; set DSH_PLUGIN_TGZ to the built package`);
   }
   const newest = candidates
     .map((path) => ({ path, mtimeMs: statSync(path).mtimeMs }))
     .sort((left, right) => right.mtimeMs - left.mtimeMs)[0]?.path;
-  if (newest === undefined) throw new SkipError("no readable dsh-plugin-bash-wsl-0.2.6 TGZ");
+  if (newest === undefined) throw new SkipError(`no readable ${filename}`);
   return toWindowsPath(newest);
 }
 
@@ -566,7 +567,7 @@ function configureIsolatedPersistentTimeout(context, oneShotLimits = undefined) 
   };
 }
 
-// alpha.3 moves package-manager output to per-operation files. Read only
+// DSH writes package-manager output to per-operation files. Read only
 // bounded regular files inside this test-owned profile before cleanup.
 export function ownedPnpmDiagnostics(context) {
   const owned = realpathSync(context.root);

@@ -65,6 +65,7 @@ function main() {
     return;
   }
   assert(existsSync(releaseCheck), "release-check.mjs is missing");
+  mkdirSync(runOutputRoot, { recursive: true });
   const fixtures = [];
   const cases = [];
   try {

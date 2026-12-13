@@ -7,8 +7,8 @@
  * fail-closed behaviour without constructing a Cordis context.
  */
 
-import { approveEscalation as dshApproveEscalation } from "@deepseek-ai/dsh-sandbox";
-import type { EscalationApproval } from "@deepseek-ai/dsh-sandbox";
+import { approveEscalation as dshApproveEscalation, SandboxEscalationError } from "@deepseek-ai/dsh-sandbox";
+import type { EscalationApproval, SandboxEscalationErrorCode } from "@deepseek-ai/dsh-sandbox";
 
 export const SANDBOX_MODES = [
   "read-only",
@@ -41,15 +41,19 @@ export type ApproveEscalation = (
 ) => Promise<SandboxMode>;
 
 /**
- * Call the official helper. Do not replace this with an ad-hoc prompt:
- * DSH owns strict widening, approval-channel selection, and rejection
- * semantics.
+ * Delegate the approval decision to DSH. The plugin checks strict widening
+ * first because DSH 0.3 treats equal or narrower requests as no-ops.
  */
 export const approveEscalation: ApproveEscalation = async (request, context) =>
   (await dshApproveEscalation(
     request,
     context as unknown as EscalationApproval<unknown, string>,
   )) as SandboxMode;
+
+/** Preserve only the official structured escalation error in a denial result. */
+export function escalationCode(error: unknown): SandboxEscalationErrorCode | undefined {
+  return error instanceof SandboxEscalationError ? error.code : undefined;
+}
 
 export function isSandboxMode(value: unknown): value is SandboxMode {
   return typeof value === "string" &&
@@ -91,9 +95,9 @@ export async function approveOneShotEscalation(
 ): Promise<SandboxMode> {
   validateSandboxRequest(request.requestedMode, request.justification);
   if (!isStrictWidening(request.effectiveMode, request.requestedMode)) {
-    throw new Error(
-      `sandbox_permissions must strictly widen ${request.effectiveMode}; ` +
-      `got ${request.requestedMode}`,
+    throw new SandboxEscalationError(
+      `sandbox_permissions must strictly widen ${request.effectiveMode}; got ${request.requestedMode}`,
+      "SANDBOX_ESCALATION_INVALID_ARGUMENT",
     );
   }
   if (context.signal.aborted) {

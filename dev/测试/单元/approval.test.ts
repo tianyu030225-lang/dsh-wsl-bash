@@ -31,11 +31,11 @@ describe("approval and exact retry fence", () => {
     expect(isStrictWidening("danger-full-access", "workspace-write")).toBe(false);
   });
 
-  it("does not call approval for a same-mode request", async () => {
+  it.each(["workspace-write", "danger-full-access"] as const)("rejects a workspace-write retry under %s before approval", async (effectiveMode) => {
     const approver = vi.fn(async () => "danger-full-access" as const);
     await expect(
       approveOneShotEscalation(
-        request({ requestedMode: "workspace-write" }),
+        request({ requestedMode: "workspace-write", effectiveMode }),
         context(),
         approver,
       ),

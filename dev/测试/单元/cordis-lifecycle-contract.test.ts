@@ -8,7 +8,7 @@ function barrier() {
   return { promise, release };
 }
 
-describe("DSH alpha.3 installed Cordis lifecycle contracts", () => {
+describe("Cordis lifecycle contracts in the installed DSH host", () => {
   it("awaits old-instance cleanup before publishing a restarted configuration", async () => {
     const root = new Context();
     const started = barrier();

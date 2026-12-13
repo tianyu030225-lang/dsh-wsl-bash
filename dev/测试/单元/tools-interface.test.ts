@@ -101,19 +101,24 @@ describe("0.2 tool registration and fail-closed execution", () => {
     expect(ctx.get).not.toHaveBeenCalledWith("subprocess");
   });
 
-  it("returns a denial and starts zero processes when approval rejects Git Bash escalation", async () => {
+  it.each([
+    ["git_bash", "rejected", "SANDBOX_ESCALATION_REJECTED"],
+    ["wsl_bash", "rejected", "SANDBOX_ESCALATION_REJECTED"],
+    ["git_bash", "cancelled", "SANDBOX_ESCALATION_CANCELLED"],
+    ["wsl_bash", "unavailable", "SANDBOX_ESCALATION_UNAVAILABLE"],
+  ])("preserves %s approval outcome %s and starts zero processes", async (name, outcome, code) => {
     const spawn = vi.fn();
-    const approvalRequest = vi.fn(async () => "rejected");
+    const approvalRequest = vi.fn(async () => outcome);
     const execution = executionContext({
       spawn,
       approval: { request: approvalRequest },
     });
     const { ctx, tools } = { ...execution, ...registerTools(execution.ctx) };
-    const gitBash = tools.find((tool) => tool.name === "git_bash");
-    expect(gitBash).toBeDefined();
+    const registered = tools.find((tool) => tool.name === name);
+    expect(registered).toBeDefined();
     const agent = { id: "agent-a" };
 
-    const result = await gitBash!.execute({
+    const result = await registered!.execute({
       command: "printf ok",
       description: "local test",
       sandbox_permissions: "danger-full-access",
@@ -126,8 +131,9 @@ describe("0.2 tool registration and fail-closed execution", () => {
 
     expect(approvalRequest).toHaveBeenCalledWith(expect.objectContaining({
       agent,
-      toolName: "git_bash",
+      toolName: name,
     }));
+    expect(result.failure).toMatchObject({ kind: "sandbox-denied", code });
     expect(result.sandbox.denied).toBe(true);
     expect(spawn).not.toHaveBeenCalled();
     expect(ctx.get).toHaveBeenCalledWith("sandboxPolicy");

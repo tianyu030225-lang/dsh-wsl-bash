@@ -7,6 +7,7 @@ import {
 } from "../discovery/git-bash.js";
 import {
   approveOneShotEscalation,
+  escalationCode,
   type ApprovalContext,
   type ApproveEscalation,
   approveEscalation,
@@ -126,7 +127,11 @@ export async function executeGitBash(
           return deniedResult(timeoutMs, options.policy.mode, "git_bash approval did not grant the required danger-full-access mode");
         }
       } catch (error) {
-        return deniedResult(timeoutMs, options.policy.mode, `git_bash escalation rejected: ${error instanceof Error ? error.message : String(error)}`);
+        return deniedResult(
+          timeoutMs, options.policy.mode,
+          `git_bash escalation rejected: ${error instanceof Error ? error.message : String(error)}`,
+          escalationCode(error),
+        );
       }
     } else {
       return deniedResult(
@@ -205,7 +210,7 @@ function validateGitBashArgs(args: GitBashArgs): void {
   }
 }
 
-function deniedResult(timeoutMs: number, mode: SandboxMode, message: string): GitBashResult {
+function deniedResult(timeoutMs: number, mode: SandboxMode, message: string, code?: string): GitBashResult {
   const empty: CapturedOutput = {
     text: "",
     truncated: false,
@@ -221,7 +226,7 @@ function deniedResult(timeoutMs: number, mode: SandboxMode, message: string): Gi
     timeoutMs,
     stdout: empty,
     stderr: { ...empty, text: message },
-    failure: { kind: "sandbox-denied", message },
+    failure: { kind: "sandbox-denied", message, ...(code === undefined ? {} : { code }) },
     sandbox: { mode, enforcement: "none", denied: true },
   };
 }
