@@ -1,9 +1,11 @@
+import { createRequire } from "node:module";
 import { Context } from "@deepseek-ai/cordis";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import ToolsService from "@deepseek-ai/dsh-tools";
 import { describe, expect, it, vi } from "vitest";
 
 import { resolveConfig } from "../../../src/config.js";
+import { apply as registerPersistentBash } from "../../../src/tools/persistent.js";
 import { registerOneShotTools } from "../../../src/tools/register.js";
 import { importHostModule, mountSessionProjections } from "../fixtures/installed-dsh.js";
 
@@ -29,9 +31,9 @@ async function setup(withRoot = true) {
   return { ctx, spawn };
 }
 
-function input(args: Record<string, unknown>) {
+function input(args: Record<string, unknown>, name = "git_bash") {
   return {
-    calls: [{ type: "tool-call" as const, id: "native-contract" as any, name: "git_bash", arguments: JSON.stringify(args) }],
+    calls: [{ type: "tool-call" as const, id: "native-contract" as any, name, arguments: JSON.stringify(args) }],
     signal: new AbortController().signal,
   };
 }
@@ -49,6 +51,31 @@ describe("installed native root tool registry compatibility", () => {
         callId: "native-contract",
         result: { isError: false, value: { sandbox: { mode: "workspace-write", denied: true } } },
       });
+      expect(spawn).not.toHaveBeenCalled();
+    } finally { await ctx.fiber.dispose(); }
+  });
+
+  it("refuses all three local shells on a non-local execution host before policy or spawn", async () => {
+    const { ctx, spawn } = await setup();
+    try {
+      const installAnchor = createRequire(import.meta.url).resolve("@deepseek-ai/dsh/package.json");
+      ctx.provide("profileContext", { installAnchor });
+      ctx.provide("terminals", { spawn });
+      ctx.provide("workingDirectory", { ensure: vi.fn() });
+      ctx.provide("execHosts", { list: () => [{ handle: "remote", displayName: "Fixture" }] });
+      await registerPersistentBash(ctx);
+      await ctx.plugin(await importHostModule("@deepseek-ai/dsh-tool-exec-host"), { style: "parameter" });
+      const preExecute = vi.fn((_exec, next) => next());
+      ctx.on("tools/pre-execute", preExecute);
+      for (const name of ["bash", "wsl_bash", "git_bash"]) {
+        const batch = await ctx.tools.execute(input({
+          host: "remote", command: "printf refused", ...(name === "bash" ? {} : { description: "remote" }),
+        }, name));
+        expect(batch.results[0]?.result).toMatchObject({
+          isError: true, error: { info: { name: "HostUnsupportedError", code: "HOST_UNSUPPORTED" } },
+        });
+      }
+      expect(preExecute).not.toHaveBeenCalled();
       expect(spawn).not.toHaveBeenCalled();
     } finally { await ctx.fiber.dispose(); }
   });

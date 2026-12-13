@@ -1,18 +1,12 @@
-import { createRequire } from "node:module";
-import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { Context } from "@deepseek-ai/cordis";
+import WorkingDirectoryService from "@deepseek-ai/dsh-working-directory";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import { describe, expect, it, vi } from "vitest";
 
 import { resolveConfig } from "../../../src/config.js";
 import { WslTerminalBackend } from "../../../src/wsl/backend.js";
-
-type OfficialServices = {
-  SessionStore: new (ctx: unknown) => unknown;
-  SessionProjectionRegistry: new (ctx: unknown) => unknown;
-  SandboxPolicyService: new (ctx: unknown, config: unknown) => unknown;
-};
+import { importHostModule, mountSessionProjections } from "../fixtures/installed-dsh.js";
 
 // The official policy service validates paths in the current execution world:
 // Windows Node receives a Windows absolute path, while WSL/Linux receives the
@@ -20,51 +14,36 @@ type OfficialServices = {
 // to exist because it only exercises the mode-fence state transition.
 const SANDBOX_WORKSPACE = process.cwd();
 
-function loadOfficialServices(): OfficialServices {
-  const policyManifest = realpathSync(
-    resolve(
-      process.cwd(),
-      "node_modules",
-      "@deepseek-ai",
-      "dsh-sandbox-policy",
-      "package.json",
-    ),
-  );
-  const require = createRequire(policyManifest);
-  return {
-    SessionStore: require("@deepseek-ai/dsh-session").SessionStore,
-    SessionProjectionRegistry: require("@deepseek-ai/dsh-session-projection")
-      .SessionProjectionRegistry,
-    SandboxPolicyService: require("@deepseek-ai/dsh-sandbox-policy")
-      .SandboxPolicyService,
-  };
+function fenceFailure(reason: RegExp) {
+  // Cordis 4.2 reports the dispatch failures together. A generic listener
+  // failure would not demonstrate that our pre-commit guard vetoed the event.
+  return expect.objectContaining({
+    errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringMatching(reason) })]),
+  });
 }
 
 describe("official session/projection sandbox fence", () => {
   it("rejects changing permissions or the workspace mount before commit while a restricted owner is active", async () => {
-    const { SessionStore, SessionProjectionRegistry, SandboxPolicyService } =
-      loadOfficialServices();
     const root = new Context();
-    let sessionFiber: { dispose(): Promise<unknown> } | undefined;
-    let projectionFiber: { dispose(): Promise<unknown> } | undefined;
-    let promptFiber: { dispose(): Promise<unknown> } | undefined;
-    let policyFiber: { dispose(): Promise<unknown> } | undefined;
     let detachSession: (() => void) | undefined;
-
+    let data: Awaited<ReturnType<Context["sessionData"]["create"]>> | undefined;
     try {
-      sessionFiber = await root.plugin(SessionStore as any);
-      projectionFiber = await root.plugin(SessionProjectionRegistry as any);
-      promptFiber = await root.plugin(SystemPrompt);
-      policyFiber = await root.plugin(SandboxPolicyService as any, {
+      await root.plugin((await importHostModule("@deepseek-ai/dsh-session-store")).SessionStore);
+      await mountSessionProjections(root);
+      await root.plugin(SystemPrompt);
+      // Exercise the host's live directory projection without touching the filesystem.
+      root.provide("fs", {});
+      await root.plugin(WorkingDirectoryService, { defaultDirectory: SANDBOX_WORKSPACE });
+      await root.plugin((await importHostModule("@deepseek-ai/dsh-sandbox-policy")).SandboxPolicyService, {
         mode: "workspace-write",
         workspaceRoot: SANDBOX_WORKSPACE,
       });
 
-      const session = (root as any).sessions.create("sandbox-fence-test", {
-        meta: { cwd: SANDBOX_WORKSPACE },
-      });
-      detachSession = () => (root as any).sessions.get(session.id) &&
-        (root as any).sessions.detach?.(session);
+      const { SessionId } = await importHostModule("@deepseek-ai/dsh-session");
+      data = await root.sessionData.create(SessionId("sandbox-fence-test"), { cwd: SANDBOX_WORKSPACE });
+      const session = root.sessions.prepare(data, { mode: "create" });
+      detachSession = root.sessions.enter(session);
+      root.sessions.announce(session);
       const beforeSeq = session.seq;
       const active = { id: session.id, session, ctx: root };
       const terminals = {
@@ -72,7 +51,7 @@ describe("official session/projection sandbox fence", () => {
       };
       const backendContext = {
         terminals,
-        sandboxPolicy: (root as any).sandboxPolicy,
+        sandboxPolicy: root.sandboxPolicy,
         subprocess: {
           spawn: vi.fn(() => {
             throw new Error("preflight-stop");
@@ -93,43 +72,37 @@ describe("official session/projection sandbox fence", () => {
       expect(terminals.hasOwnerActivity).not.toHaveBeenCalled();
 
       expect(() => session.append("sandbox/mode", { mode: "read-only" })).toThrow(
-        /cannot change sandbox mode/i,
+        fenceFailure(/cannot change sandbox mode/i),
       );
       expect(session.seq).toBe(beforeSeq);
-      expect((root as any).sandboxPolicy.resolve({ session }).mode).toBe(
+      expect(root.sandboxPolicy.resolve({ session }).mode).toBe(
         "workspace-write",
       );
-      expect((root as any).sessionProjections.stateOf(session, "sandboxMode"))
-        .toBeNull();
+      expect(root.sandboxPolicy.overrideOf(session)).toBeUndefined();
 
       const newRoot = resolve(SANDBOX_WORKSPACE, "another-workspace");
       expect(() => session.append("workspace-root/change", { cwd: newRoot })).toThrow(
-        /cannot change the workspace root/i,
+        fenceFailure(/cannot change the workspace root/i),
       );
       expect(session.seq).toBe(beforeSeq);
+
+      expect(root.sandboxPolicy.resolve({ session }).workspaceRoot).toBe(SANDBOX_WORKSPACE);
 
       terminals.hasOwnerActivity.mockReturnValue(false);
       expect(() => session.append("workspace-root/change", { cwd: newRoot })).not.toThrow();
       expect(() => session.append("sandbox/mode", { mode: "read-only" })).not.toThrow();
-      expect((root as any).sandboxPolicy.resolve({ session }).mode).toBe(
+      expect(root.sandboxPolicy.resolve({ session }).mode).toBe(
         "read-only",
       );
-      expect((root as any).sessionProjections.stateOf(session, "sandboxMode")).toBe(
-        "read-only",
-      );
+      expect(root.sandboxPolicy.overrideOf(session)).toBe("read-only");
+      expect(root.sandboxPolicy.resolve({ session }).workspaceRoot).toBe(newRoot);
     } finally {
-      if (detachSession !== undefined) {
-        try {
-          detachSession();
-        } catch {
-          // SessionStore service disposal below owns the final cleanup.
-        }
+      try {
+        detachSession?.();
+        await data?.close();
+      } finally {
+        await root.fiber.dispose();
       }
-      if (policyFiber !== undefined) await policyFiber.dispose();
-      if (promptFiber !== undefined) await promptFiber.dispose();
-      if (projectionFiber !== undefined) await projectionFiber.dispose();
-      if (sessionFiber !== undefined) await sessionFiber.dispose();
-      await root.fiber.dispose();
     }
   });
 });

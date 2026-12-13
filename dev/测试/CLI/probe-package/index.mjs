@@ -1571,7 +1571,7 @@ async function inspectServices(ctx, api) {
   const names = tools.getAll().map((schema) => schema.name);
   const backends = terminals.listBackends();
   const hostVersion = api.readDshVersion(profileContext.installAnchor);
-  assert(hostVersion === "0.2.3-alpha.3", `unexpected host version ${hostVersion}`);
+  assert(hostVersion === "0.3.0-rc.1", `unexpected host version ${hostVersion}`);
   assert(names.includes("wsl_bash"), "wsl_bash is not registered in the CLI context");
   assert(names.includes("git_bash"), "git_bash is not registered in the CLI context");
   assert(names.includes("bash"), "official persistent bash tool is not registered in the CLI context");
@@ -1612,7 +1612,7 @@ async function executeOfficialRaw(ctx, agent, name, command, signal = undefined,
     signalAborted: signal?.aborted === true,
   });
   try {
-    // alpha.3 dispatches complete model-call batches through the selected root registry.
+    // DSH dispatches complete model-call batches through the selected root registry.
     const batch = await tools.execute({
       calls: [{ type: "tool-call", id: callId, name, arguments: JSON.stringify({ ...extraArguments, command }) }],
       agent,
@@ -4967,7 +4967,9 @@ async function main(ctx) {
           mutationError = error;
         }
         assert(mutationError !== undefined, "live session mode mutation was accepted while a persistent terminal was active");
-        assert(/cannot change sandbox mode|persistent terminal sessions are open/i.test(String(mutationError)), `unexpected live mode fence error: ${sanitized(mutationError)}`);
+        assert(mutationError instanceof AggregateError && mutationError.errors.some((cause) =>
+          /cannot change sandbox mode.*persistent terminal sessions are open/i.test(String(cause))),
+        `unexpected live mode fence error: ${sanitized(mutationError)}`);
         assert(session.seq === beforeSeq, "rejected live mode mutation changed the session log");
         await services.terminals.kill(agent, terminalSession.sessionId, "mode fence probe");
         let afterCloseError;

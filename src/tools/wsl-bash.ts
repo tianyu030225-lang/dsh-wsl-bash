@@ -14,6 +14,7 @@ import { spawn } from "node:child_process";
 import type { SubprocessRuntime } from "@deepseek-ai/dsh-subprocess";
 import {
   approveOneShotEscalation,
+  escalationCode,
   type ApprovalContext,
   type ApproveEscalation,
   approveEscalation,
@@ -215,6 +216,7 @@ export async function executeWslBash(
         options.policy.mode,
         `sandbox escalation rejected: ${error instanceof Error ? error.message : String(error)}`,
         "sandbox-denied",
+        escalationCode(error),
       );
     }
   }
@@ -441,6 +443,7 @@ function unavailableResult(
   mode: SandboxMode,
   message: string,
   failureKind: "sandbox-unavailable" | "sandbox-denied" = "sandbox-unavailable",
+  code?: string,
 ): WslBashResult {
   const empty: CapturedOutput = {
     text: "",
@@ -457,7 +460,7 @@ function unavailableResult(
     timeoutMs,
     stdout: empty,
     stderr: { ...empty, text: message },
-    failure: { kind: failureKind, message },
+    failure: { kind: failureKind, message, ...(code === undefined ? {} : { code }) },
     sandbox: {
       mode,
       enforcement: "bwrap",

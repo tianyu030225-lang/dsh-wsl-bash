@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.7 — 2026-12-13
+
+- Target [DSH `0.3.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) exactly with Cordis `4.2.0` and Schemastery `3.20.0`. Keep the current Node.js range. Place the two Bash modes after all five built-in presets, including Chat.
+- Preserve DSH escalation error codes in one-shot denials. Keep strict widening and verify all three local-only tools refuse remote execution before policy or spawn.
+- Test permission and workspace changes against the separate session data, store and projection services. Check the nested Cordis rejection and unchanged log. Update Desktop validation to use `models/catalog` and CLI package discovery to select the current version.
+
 ## 0.2.6 — 2026-11-29
 
 - Target [DSH `0.2.3-alpha.3`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3) exactly, with Cordis `4.2.0-alpha.2`, Schemastery `3.20.0-alpha.2` and Node.js `^24.22.3 || >=26.13.1`. Update the lockfile and remove the expired release-age exceptions from the previous dependency graph.

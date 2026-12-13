@@ -1,6 +1,6 @@
 # Test and security regression matrix
 
-Public test sources are grouped in `dev/测试/`: `单元/`, `CLI/`, `桌面/`, `smoke/`, and `fixtures/`. The ignored root `测试/运行产物/` remains the data location so historical evidence is not relocated or rewritten. Historical reports retain their original source paths and hashes; they certify only their named candidates. Reports for `0.2.0` and `0.2.1` remain historical. Plugin `0.2.6` needs fresh source, build, artifact and 0.2.3-alpha.3 host evidence; no earlier PASS qualifies it.
+Public test sources are grouped in `dev/测试/`: `单元/`, `CLI/`, `桌面/`, `smoke/`, and `fixtures/`. The ignored root `测试/运行产物/` remains the data location so historical evidence is not relocated or rewritten. Historical reports retain their original source paths and hashes; they certify only their named candidates. Reports for `0.2.0` and `0.2.1` remain historical. Plugin `0.2.7` needs fresh source, build, artifact and 0.3.0-rc.1 host evidence; no earlier PASS qualifies it.
 
 The test suite is intentionally split into deterministic unit/contract tests and conditional Windows/WSL integration tests. A skipped integration test must state the missing capability (for example `Git Bash executable not found` or `bwrap unavailable`) and is not a pass.
 
@@ -8,7 +8,9 @@ The test suite is intentionally split into deterministic unit/contract tests and
 
 | Area | Regression assertion |
 | --- | --- |
-| Configuration | Plugin `0.2.6` with exact Desktop or CLI DSH `0.2.3-alpha.3`, Node 24.x from `24.22.3` or `26.13.1` and later, Ubuntu and clean Bash defaults. Malformed configuration fails before execution. |
+| Configuration | Plugin `0.2.7` with exact Desktop or CLI DSH `0.3.0-rc.1`, Node 24.x from `24.22.3` or `26.13.1` and later, Ubuntu and clean Bash defaults. Malformed configuration fails before execution. |
+| Execution target | Mount the installed parameter-style execution host registry. Calls to all three Bash tools targeting another machine must fail with `HOST_UNSUPPORTED` before policy and spawn. Keep the local denial and exact approval tests separate. |
+| Approval outcomes | Verify that rejected, cancelled and unavailable DSH approvals preserve their structured error codes and start zero processes. Reject equal and narrower retries even when the host helper would retain standing access. |
 | Actual host identity | Read `profileContext.installAnchor`, reject missing/relative/invalid anchors and unsupported versions even when a supported peer package exists nearby. |
 | System instructions | Exactly one official prompt section, ordered after `TOOL_BASH`, interpolation disabled, no personal data; unload removes it and reload does not duplicate it. |
 | Git Bash discovery | Deterministic configured/path/default priority; reject UNC, device namespace, directories, and non-executable candidates. |
@@ -36,7 +38,7 @@ The test suite is intentionally split into deterministic unit/contract tests and
 | Preset retirement | Removing the plugin's definitions prevents new selections. Official live-agent revision retention is not scope disposal: release all owned agents/leases, then verify no retained plugin composition, tool, prompt, terminal or process remains. Unrelated stock compositions must survive. |
 | Doctor/release | Doctor is read-only/no-install. Standalone package discovery is distinct from actual-host anchor discovery. Verify clean-Bash `script`, trusted `SHELL`, `WSL_UTF8=1`, a non-ASCII distribution name, the selected distribution's authoritative direct launch, defaults/environment overrides, invalid anchors and dependencies. Release checks audit the tarball and isolated installs without mutating real profiles. |
 | CLI runtime | Invoke the actual Windows CLI and its official tool/registry services with the mounted plugin in an isolated `DSH_HOME`, not a hand-written test mirror of the tool protocol. |
-| Desktop runtime | Invoke the actual installed Electron/ASAR runtime with a separate isolated Desktop profile; source snapshots and CLI help are not Desktop activation evidence. Record GUI observations separately from programmatic checks. The probe source/installed `index.mjs` SHA-256 values must match the current source fixture, and real agents must resolve/mount the 0.2.3-alpha.3 `standard` preset with initialized permission metadata. D-14's independent required item is old-version runtime rejection: run the preserved 0.1.0 TGZ through actual 0.2.3-alpha.3 `loadProfileDirectory` without dependency installation, then the same owned profile through `runProfile`/Host initialization; require rc.6 peer rejection, old-layer omission, strict child/identity/cleanup evidence, and absent old tools/prompt. Ordinary old-version pnpm cache diagnostics remain SKIP and are not evidence for compatibility; missing/malformed TGZ typed rejection and cleanup remain hard checks. |
+| Desktop runtime | Invoke the actual installed Electron/ASAR runtime with a separate isolated Desktop profile; source snapshots and CLI help are not Desktop activation evidence. Record GUI observations separately from programmatic checks. The probe source/installed `index.mjs` SHA-256 values must match the current source fixture, and real agents must resolve/mount the 0.3.0-rc.1 `standard` preset with initialized permission metadata. D-14's independent required item is old-version runtime rejection: run the preserved 0.1.0 TGZ through actual 0.3.0-rc.1 `loadProfileDirectory` without dependency installation, then the same owned profile through `runProfile`/Host initialization; require rc.6 peer rejection, old-layer omission, strict child/identity/cleanup evidence, and absent old tools/prompt. Ordinary old-version pnpm cache diagnostics remain SKIP and are not evidence for compatibility; missing/malformed TGZ typed rejection and cleanup remain hard checks. |
 
 ## Test seam expectations
 
@@ -67,6 +69,8 @@ An already authenticated, protected test fixture may be reused without creating 
 ## Suggested commands
 
 CI runs the existing unit, Windows execution guard and real WSL/CLI jobs, plus `pnpm run test:desktop-offline` on Ubuntu and Windows. The offline command explicitly lists eight self-contained Desktop regression files, including the probe hash-identity checks. It uses Node's test runner because the Vitest suite intentionally matches only `*.test.ts`. These tests use source inspection, in-memory mocks and temporary synthetic fixtures; they do not launch Desktop/GUI, read credentials or qualify a real runtime.
+
+The Windows unit job also runs the eight invalid `--pack-cli` cases with Windows Node. Each must reject the input before building, installing or packaging. A skipped standalone run fails that job.
 
 The real WSL job first runs `pnpm run test:prepare-offline-cache`: a frozen repository install can restore package tarballs without registry metadata required to resolve a fresh profile. The helper resolves only production dependencies in an owned throw-away workspace, applies the repository's release-age policy, disables peers and dependency scripts, and then verifies a fresh offline install. The subsequent real CLI profile installs remain `--offline --ignore-scripts`.
 

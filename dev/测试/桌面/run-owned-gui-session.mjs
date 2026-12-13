@@ -4,15 +4,16 @@
  * Run one bounded real Desktop session turn against the owned, already
  * authenticated fixture.
  *
- * This is deliberately a narrow Node adapter for the alpha.3 wire contract. The
+ * This is deliberately a narrow Node adapter for the 0.3.0-rc.1 wire contract. The
  * shipped Client packages are browser bundles registered through
  * window.__ModuleLoader__, so they are not imported as a complete Client here.
  * The HTTP envelope, authenticated root exchange, Remote mux frames, and
- * session schemas below are copied from the installed alpha.3 sources:
+ * session schemas below originated in the installed 0.2.3-alpha.3 sources:
  *   dsh-client-connection/lib/client.js
  *   dsh-client-connection/lib/index.js
  *   dsh-api-gateway/lib/client.js
  *   dsh-api-session-controller/lib/typert.remote-client.js
+ * The 0.3.0-rc.1 model catalog belongs to dsh-api-settings-controller.
  *
  * The real Session/Agent/tool execution remains owned by the running Desktop
  * Host. This file never simulates events and never treats prompt text as tool
@@ -95,8 +96,8 @@ async function loadWebSocketConstructor() {
   const cliAnchor = join(appData, "npm", "node_modules", "@deepseek-ai", "dsh", "package.json");
   if (!existsSync(cliAnchor)) throw new Error("matching Windows CLI DSH package is missing");
   const cliManifest = JSON.parse(readFileSync(cliAnchor, "utf8"));
-  if (cliManifest.version !== "0.2.3-alpha.3") {
-    throw new Error(`Windows CLI DSH ${String(cliManifest.version)} does not match Desktop 0.2.3-alpha.3`);
+  if (cliManifest.version !== "0.3.0-rc.1") {
+    throw new Error(`Windows CLI DSH ${String(cliManifest.version)} does not match Desktop 0.3.0-rc.1`);
   }
   const hostRequire = createRequire(cliAnchor);
   const modulePath = hostRequire.resolve("ws");
@@ -493,9 +494,9 @@ function markerLine(text, expectedLine) {
 }
 
 /**
- * The alpha.3 tool/result event carries the rendered tool message only.  The
+ * The 0.3.0-rc.1 tool/result event carries the rendered tool message only.  The
  * persistent Bash plugin publishes its exit status in that official rendered
- * text; alpha.3 does not add an exitCode/rawFrame field to tool/result data.
+ * text; 0.3.0-rc.1 does not add an exitCode/rawFrame field to tool/result data.
  */
 function parseRenderedExitCode(text) {
   if (typeof text !== "string") return undefined;
@@ -660,7 +661,7 @@ function parseServerFrame(raw) {
     && typeof value.error.code === "string"
     && typeof value.error.message === "string"
     && isRecord(value.error.details)) return value;
-  throw new Error("official Remote stream frame violates alpha.3 schema");
+  throw new Error("official Remote stream frame violates 0.3.0-rc.1 schema");
 }
 
 class AsyncQueue {
@@ -1218,7 +1219,7 @@ function summarizeEvent(event, state) {
       || typeof callId !== "string"
       || callId.length === 0
       || typeof data.arguments !== "string") {
-      failState(state, "tool/call lacks the alpha.3 turn/step/callId/name/arguments identity");
+      failState(state, "tool/call lacks the 0.3.0-rc.1 turn/step/callId/name/arguments identity");
       return;
     }
     if (name !== EXPECTED_TOOL_NAME) {
@@ -1402,7 +1403,7 @@ function projectionMatchesTarget(modelSelection, target) {
 
 function buildFollowRequest(sessionId, assistantStream = undefined) {
   if (assistantStream === false) {
-    throw new Error("alpha.3 session/follow assistantStream only accepts literal true or omission");
+    throw new Error("0.3.0-rc.1 session/follow assistantStream only accepts literal true or omission");
   }
   return {
     address: { kind: "session", sessionId },
@@ -1618,7 +1619,7 @@ async function main() {
     },
     status: "RUNNING",
     fixture: FIXTURE_ID,
-    runtime: "DeepSeek Harness Desktop 0.2.3-alpha.3",
+    runtime: "DeepSeek Harness Desktop 0.3.0-rc.1",
     tgzSha256,
     candidateBinding: {
       tgzRelativePath: candidate.tgzRelativePath,
@@ -1895,10 +1896,10 @@ async function main() {
       summary.permission.authorizationGranted = true;
       summary.permission.fullAccess = await applyPermission(FULL_ACCESS_PRESET);
     }
-    const modelCatalog = await rpc("session/modelCatalog", {});
+    const modelCatalog = await rpc("models/catalog", {});
     const targetRoute = selectDeepSeekCatalogModel(modelCatalog);
     if (targetRoute === undefined) {
-      throw new Error("session/modelCatalog has no routable deepseek-account V4.1 Flash model");
+      throw new Error("models/catalog has no routable deepseek-account V4.1 Flash model");
     }
     summary.preflightProvider = targetRoute.provider;
     summary.preflightModel = targetRoute.model;
@@ -1984,7 +1985,7 @@ async function main() {
       type: "open",
       streamId,
       endpoint: "session/follow",
-      // alpha.3 accepts assistantStream only when it is the literal true. Omit it
+      // 0.3.0-rc.1 accepts assistantStream only when it is the literal true. Omit it
       // to request the journal event/snapshot union used by this adapter.
       payload: { args: { request: buildFollowRequest(sessionId) } },
     }));

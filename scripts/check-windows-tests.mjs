@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // These platform-gated contracts must execute on Windows. Checking the JSON
 // assertions prevents a removed suite or a newly introduced skip from going green.
@@ -27,5 +29,10 @@ export function checkWindowsTests(report) {
 
 if (process.argv[1]?.replaceAll("\\", "/").endsWith("/check-windows-tests.mjs")) {
   checkWindowsTests(JSON.parse(readFileSync(process.argv[2] ?? "unit-results.json", "utf8")));
-  console.log("Windows contracts executed successfully; no skipped or todo unit tests.");
+  // This existing standalone contract needs Windows paths but no build.
+  // It exits nonzero for SKIP and checks all eight invalid inputs itself.
+  execFileSync(process.execPath, [
+    join(import.meta.dirname, "..", "dev", "测试", "单元", "release-pack-cli-contract.test.mjs"),
+  ], { stdio: "inherit", windowsHide: true });
+  console.log("Windows contracts executed successfully. No unit tests were skipped or marked todo.");
 }

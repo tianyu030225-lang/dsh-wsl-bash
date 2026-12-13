@@ -7,9 +7,10 @@ import { pathToFileURL } from "node:url";
 import { createDshHostRequire } from "./runtime.js";
 import type { ResolvedPluginConfig } from "./types.js";
 
+// DSH 0.3 ships Standard, Chat, PTC, Minimal and Cordis in positions 1–5.
 export const SHELL_MODES = Object.freeze([
-  { id: "bash-wsl", name: "WSL 模式", shell: "wsl", order: 5 },
-  { id: "bash-git-bash", name: "Git Bash 模式", shell: "git-bash", order: 6 },
+  { id: "bash-wsl", name: "WSL 模式", shell: "wsl", order: 6 },
+  { id: "bash-git-bash", name: "Git Bash 模式", shell: "git-bash", order: 7 },
 ] as const);
 
 /** Use the running host's exported Standard template, including its !!js nodes. */
