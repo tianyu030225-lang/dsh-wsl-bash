@@ -139,6 +139,21 @@ describe("0.2 tool registration and fail-closed execution", () => {
     expect(ctx.get).toHaveBeenCalledWith("sandboxPolicy");
   });
 
+  it.each(["git_bash", "wsl_bash"])("still requires approval for %s without a description", async (name) => {
+    const { ctx, spawn, approval } = executionContext({});
+    const tool = registerTools(ctx).tools.find((entry) => entry.name === name)!;
+    const args = { command: "printf denied", sandbox_permissions: "danger-full-access" };
+    const exec = { agent: { id: "agent-a" }, callId: "no-label", signal: new AbortController().signal };
+    await expect(tool.execute(args, exec)).rejects.toThrow(/justification/);
+    expect(approval.request).not.toHaveBeenCalled();
+    const result = await tool.execute({ ...args, justification: "test rejection" }, exec);
+    expect(approval.request).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({
+      failure: { code: "SANDBOX_ESCALATION_REJECTED" }, sandbox: { denied: true },
+    });
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
   it("keeps approval requests tied to their originating agent under concurrent calls", async () => {
     const spawn = vi.fn();
     const seenAgents: unknown[] = [];

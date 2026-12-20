@@ -41,7 +41,7 @@ function normalizeSha(value, field) {
 }
 
 // Reference hashes must come from the separately verified target Desktop
-// distribution. Never reuse rc.2 hashes or trust the installation under test
+// distribution. Never reuse hashes from earlier releases or trust the installation under test
 // to certify its own identity.
 export function readDesktopRuntimeIdentity(environment = process.env, { required = false } = {}) {
   const read = (name) => {

@@ -31,7 +31,7 @@ const EXPECTED = {
   fixture: "gui-human-canonical-20261010-2340",
   // Synthetic data follows the current aggregator. Real reports retain the
   // host and driver hashes recorded at the time of that run.
-  runtime: "DeepSeek Harness Desktop 0.3.0-rc.1",
+  runtime: "DeepSeek Harness Desktop 0.3.0-rc.4",
   provider: "deepseek-account",
   model: "deepseek-flash",
   candidateSha256: "a".repeat(64),

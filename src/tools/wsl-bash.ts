@@ -20,6 +20,7 @@ import {
   approveEscalation,
   type SandboxMode,
 } from "./approval.js";
+import { validateOneShotArgs, type OneShotArgs } from "./one-shot-args.js";
 import {
   DEFAULT_MEMORY_LIMIT,
   DEFAULT_SPILL_LIMIT,
@@ -39,14 +40,7 @@ export const WSL_BASH_TOOL_NAME = "wsl_bash";
 export const WSL_RUNNER_SCRIPT =
   'set -eu; command -v /usr/bin/script >/dev/null 2>&1; export SHELL=/bin/bash DSH_COMMAND_B64="$1"; exec /usr/bin/script -qefc \'/bin/bash --noprofile --norc -c "$(printf %s "$DSH_COMMAND_B64" | /usr/bin/base64 -d)"\' /dev/null';
 
-export interface WslBashArgs {
-  command: string;
-  description: string;
-  workdir?: string | undefined;
-  timeoutMs?: number | undefined;
-  sandbox_permissions?: SandboxMode | undefined;
-  justification?: string | undefined;
-}
+export type WslBashArgs = OneShotArgs;
 
 export interface WslSandboxPolicy {
   /** Must be supplied by the immutable DSH sandbox policy for every mode. */
@@ -118,7 +112,7 @@ export function buildWslArgv(
     canonicalPaths?: CanonicalWslPaths | undefined;
   } = {},
 ): WslArgvPlan {
-  validateWslArgs(args);
+  validateOneShotArgs(args);
   const mode = policy.mode;
   const executable = resolveWslExecutable({
     executable: options.executable,
@@ -174,7 +168,7 @@ export async function executeWslBash(
   args: WslBashArgs,
   options: WslBashExecutionOptions,
 ): Promise<WslBashResult> {
-  validateWslArgs(args);
+  validateOneShotArgs(args);
   const signal = options.signal ?? new AbortController().signal;
   let effectiveMode = options.policy.mode;
 
@@ -414,28 +408,6 @@ async function canonicalizeWslPaths(
     );
   }
   return { workspaceRoot, cwd };
-}
-
-function validateWslArgs(args: WslBashArgs): void {
-  if (typeof args.command !== "string" || args.command.trim().length === 0) {
-    throw new Error("invalid command: expected a non-empty string");
-  }
-  if (args.command.includes("\0")) {
-    throw new Error("invalid command: NUL bytes are not allowed");
-  }
-  if (typeof args.description !== "string" || args.description.trim().length === 0) {
-    throw new Error("invalid description: expected a non-empty string");
-  }
-  if (args.description.includes("\0")) {
-    throw new Error("invalid description: NUL bytes are not allowed");
-  }
-  validateTimeout(args.timeoutMs);
-  if (args.sandbox_permissions !== undefined && args.justification === undefined) {
-    throw new Error("sandbox_permissions requires justification");
-  }
-  if (args.justification !== undefined && args.sandbox_permissions === undefined) {
-    throw new Error("justification requires sandbox_permissions");
-  }
 }
 
 function unavailableResult(

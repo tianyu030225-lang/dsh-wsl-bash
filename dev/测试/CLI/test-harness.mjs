@@ -41,8 +41,8 @@ export const WINDOWS_CLI_ENTRY_DEFAULT = WINDOWS_USER_PROFILE === undefined
   ? ""
   : `${WINDOWS_USER_PROFILE}\\AppData\\Roaming\\npm\\node_modules\\@deepseek-ai\\dsh\\lib\\bin.js`;
 export const WINDOWS_NODE_DEFAULT = "node.exe";
-export const EXPECTED_CLI_VERSION = "0.3.0-rc.1";
-export const EXPECTED_PLUGIN_VERSION = "0.2.7";
+export const EXPECTED_CLI_VERSION = "0.3.0-rc.4";
+export const EXPECTED_PLUGIN_VERSION = "0.2.8";
 export const MAX_CHILD_OUTPUT_BYTES = 2 * 1024 * 1024;
 // Test-only override applied inside each isolated profile.  Production plugin
 // files and the source patch remain untouched; this makes the persistent-shell
@@ -221,7 +221,7 @@ export function assertWindowsCliAvailable() {
   }
   const entryPath = toLocalPath(entryWindowsPath);
   if (!existsSync(packagePath) || !existsSync(entryPath)) {
-    throw new SkipError("Windows CLI 0.3.0-rc.1 package or entry was not found");
+    throw new SkipError("Windows CLI 0.3.0-rc.4 package or entry was not found");
   }
   const manifest = JSON.parse(readFileSync(packagePath, "utf8"));
   if (manifest.name !== "@deepseek-ai/dsh") {

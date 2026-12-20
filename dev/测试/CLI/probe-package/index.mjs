@@ -1571,7 +1571,7 @@ async function inspectServices(ctx, api) {
   const names = tools.getAll().map((schema) => schema.name);
   const backends = terminals.listBackends();
   const hostVersion = api.readDshVersion(profileContext.installAnchor);
-  assert(hostVersion === "0.3.0-rc.1", `unexpected host version ${hostVersion}`);
+  assert(hostVersion === "0.3.0-rc.4", `unexpected host version ${hostVersion}`);
   assert(names.includes("wsl_bash"), "wsl_bash is not registered in the CLI context");
   assert(names.includes("git_bash"), "git_bash is not registered in the CLI context");
   assert(names.includes("bash"), "official persistent bash tool is not registered in the CLI context");
@@ -2093,25 +2093,35 @@ async function officialOneShot(ctx, toolName, mode, command, description) {
     const agent = handle?.agent;
     assert(agent !== undefined, `official agent factory returned no agent for ${toolName}`);
     const tools = ctx.get("tools");
-    assert(typeof tools?.get === "function" && tools.get(toolName, agent) !== undefined,
-      `official ${toolName} tool is not visible to the created agent`);
+    const tool = tools?.get(toolName, agent);
+    assert(tool !== undefined, `official ${toolName} tool is not visible to the created agent`);
+    const required = tool.parameters?.required;
+    assert(Array.isArray(required) && required.includes("command") && required.includes("description"),
+      `${toolName} lost its model-facing required fields`);
+    const replay = tool.presentCall?.({ command, workdir: WORKSPACE });
+    assert(replay?.card === "terminal" && replay.title === command && replay.cwd === WORKSPACE
+      && !Object.hasOwn(replay, "description"), `${toolName} could not replay an unlabeled call`);
     if (typeof agent.session?.append === "function") {
       agent.session.append("sandbox/mode", { mode });
     }
-    const { result, text } = await executeOfficialRaw(
-      ctx,
-      agent,
-      toolName,
-      command,
-      undefined,
-      { description, workdir: WORKSPACE },
-    );
-    if (result?.isError) throw new Error(result.error?.message ?? text);
-    const value = result.value;
-    assert(value?.exitCode === 0, `${toolName} exit code was ${value?.exitCode}`);
-    assert(value?.stdout?.text?.includes("中文 空格"), `${toolName} lost UTF-8/space output`);
+    // Use the same harmless printf fixture for both payloads on the installed tool.
+    async function run(extraArguments) {
+      const { result, text } = await executeOfficialRaw(ctx, agent, toolName, command, undefined, extraArguments);
+      if (result?.isError) throw new Error(result.error?.message ?? text);
+      const value = result.value;
+      assert(value?.exitCode === 0, `${toolName} exit code was ${value?.exitCode}`);
+      assert(value?.stdout?.text?.includes("中文 空格"), `${toolName} lost UTF-8/space output`);
+      return value;
+    }
+    const value = await run({ description, workdir: WORKSPACE });
+    const unlabeled = await run({ workdir: WORKSPACE });
+    assert(unlabeled.stdout.text === value.stdout.text && unlabeled.sandbox.mode === value.sandbox.mode,
+      `${toolName} changed output or permissions when the description was omitted`);
     return {
       tool: toolName,
+      descriptionOmittedExitCode: unlabeled.exitCode,
+      descriptionRequiredByModel: true,
+      replayWithoutDescription: true,
       exitCode: value.exitCode,
       stdout: value.stdout.text,
       sandbox: value.sandbox,
