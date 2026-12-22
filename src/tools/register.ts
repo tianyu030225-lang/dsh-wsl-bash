@@ -2,7 +2,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import { ESCALATION_TARGETS } from "@deepseek-ai/dsh-sandbox";
 import type { SandboxExecutionPolicy, SandboxMode } from "@deepseek-ai/dsh-sandbox";
 import type { SubprocessRuntime } from "@deepseek-ai/dsh-subprocess";
-import { defineTool, type ToolRunContext } from "@deepseek-ai/dsh-tools";
+import { defineTool, type ToolDefinition, type ToolRunContext } from "@deepseek-ai/dsh-tools";
 import type {} from "@deepseek-ai/dsh-working-directory";
 import { isAbsolute, win32 } from "node:path";
 
@@ -110,7 +110,6 @@ function oneShotParameters() {
     },
     description: {
       type: "string",
-      required: true,
       description: "Clear, concise description of this command.",
     },
     workdir: {
@@ -232,7 +231,16 @@ export function registerOneShotTools(
   ctx: Context,
   config: ResolvedPluginConfig,
 ): void {
-  ctx.tools.register(defineTool({
+  // DSH rc.4 asks the model for a label while accepting calls logged without
+  // one. defineTool closes over the execution schema, so publish a separate copy.
+  function register(tool: ToolDefinition): void {
+    ctx.tools.register({
+      ...tool,
+      parameters: { ...tool.parameters, required: ["command", "description"] },
+    });
+  }
+
+  register(defineTool({
     name: WSL_BASH_TOOL_NAME,
     description: toolDescription(WSL_BASH_TOOL_NAME),
     parameters: oneShotParameters(),
@@ -269,12 +277,12 @@ export function registerOneShotTools(
     presentCall: (args) => ({
       card: "terminal",
       title: args.command,
-      description: args.description,
+      ...(args.description === undefined ? {} : { description: args.description }),
       ...(args.workdir === undefined ? {} : { cwd: args.workdir }),
     }),
   }));
 
-  ctx.tools.register(defineTool({
+  register(defineTool({
     name: GIT_BASH_TOOL_NAME,
     description: toolDescription(GIT_BASH_TOOL_NAME),
     parameters: oneShotParameters(),
@@ -310,7 +318,7 @@ export function registerOneShotTools(
     presentCall: (args) => ({
       card: "terminal",
       title: args.command,
-      description: args.description,
+      ...(args.description === undefined ? {} : { description: args.description }),
       ...(args.workdir === undefined ? {} : { cwd: args.workdir }),
     }),
   }));

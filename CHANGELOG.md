@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.8 — 2026-12-20
+
+- Target [DSH `0.3.0-rc.4`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) exactly on CLI and Desktop, with Cordis `4.2.1` and Schemastery `3.20.1`. The Node.js range is unchanged.
+- Keep `command` and `description` required in the model schemas for `wsl_bash` and `git_bash`. Accept an omitted label at execution and replay. Validate supplied descriptions and keep all workspace and approval checks.
+- Exercise the installed Chat preset’s native tool allowlist, the two one-shot tools with and without labels, and the persistent shell’s command-only contract.
+
 ## 0.2.7 — 2026-12-13
 
 - Target [DSH `0.3.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) exactly with Cordis `4.2.0` and Schemastery `3.20.0`. Keep the current Node.js range. Place the two Bash modes after all five built-in presets, including Chat.

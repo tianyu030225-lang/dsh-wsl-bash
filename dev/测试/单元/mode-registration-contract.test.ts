@@ -28,7 +28,7 @@ function writeText(path: string, text: string): void {
   writeFileSync(path, text, "utf8");
 }
 
-function createHostAnchor(version = "0.3.0-rc.1"): string {
+function createHostAnchor(version = "0.3.0-rc.4"): string {
   mkdirSync(artifactRoot, { recursive: true });
   const root = mkdtempSync(join(artifactRoot, "unit-mode-host-"));
   temporaryRoots.push(root);
@@ -84,7 +84,7 @@ function createHostPresetFixture(): {
 
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh", "package.json"), {
     name: "@deepseek-ai/dsh",
-    version: "0.3.0-rc.1",
+    version: "0.3.0-rc.4",
   });
   writeJson(join(root, "node_modules", "@deepseek-ai", "cordis-plugin-include", "package.json"), {
     name: "@deepseek-ai/cordis-plugin-include",
@@ -103,7 +103,7 @@ function createHostPresetFixture(): {
   );
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh-agent-preset-registry", "package.json"), {
     name: "@deepseek-ai/dsh-agent-preset-registry",
-    version: "0.3.0-rc.1",
+    version: "0.3.0-rc.4",
     type: "module",
     exports: { ".": "./index.js" },
   });
@@ -118,7 +118,7 @@ function createHostPresetFixture(): {
   );
   writeJson(join(root, "node_modules", "@deepseek-ai", "dsh-web-app", "package.json"), {
     name: "@deepseek-ai/dsh-web-app",
-    version: "0.3.0-rc.1",
+    version: "0.3.0-rc.4",
   });
   writeText(
     join(root, "node_modules", "@deepseek-ai", "dsh-web-app", "presets", "standard.patch.yml"),

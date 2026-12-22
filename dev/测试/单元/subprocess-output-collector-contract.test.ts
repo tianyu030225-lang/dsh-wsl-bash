@@ -7,7 +7,7 @@ import type { SubprocessRuntime } from "@deepseek-ai/dsh-subprocess";
 
 import { runSubprocessForeground } from "../../../src/tools/process.js";
 
-const HOST_VERSION = "0.3.0-rc.1";
+const HOST_VERSION = "0.3.0-rc.4";
 
 type OutputCollectorLike = {
   push(chunk: Buffer): void;

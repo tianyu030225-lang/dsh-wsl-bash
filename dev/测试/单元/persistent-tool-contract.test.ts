@@ -224,7 +224,9 @@ async function executeFixture(
 
 const CONFIG = {
   backendType: "wsl",
-  timeoutMs: 75,
+  // Successful multi-frame cases include 25 ms polls and can process more
+  // than 1 MiB between frames. Reserve short timers for the two deadline cases.
+  timeoutMs: 2_000,
   maxOutputChars: 16_000,
   description: "test persistent bash tool",
 };
@@ -344,7 +346,7 @@ describe("persistent bash tool completion and deadline contracts", () => {
   it("records the official package latest-only behavior as a known baseline, not a candidate failure", async () => {
     const fixture = makeToolFixture("normal");
     const apply = await loadOfficialApply();
-    apply(fixture.ctx, CONFIG);
+    apply(fixture.ctx, { ...CONFIG, timeoutMs: 75 });
     const result = await executeFixture(fixture, "official-known-baseline");
 
     expect(result).toContain("[Command timed out or OOM]");

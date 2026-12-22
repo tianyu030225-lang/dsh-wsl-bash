@@ -13,7 +13,7 @@ function summary(modeId) {
     mode: "real-turn",
     status: "PASS",
     fixture: "gui-human-canonical-20261010-2340",
-    runtime: "DeepSeek Harness Desktop 0.3.0-rc.1",
+    runtime: "DeepSeek Harness Desktop 0.3.0-rc.4",
     tgzSha256: hash("candidate"),
     appAsarSha256: hash("asar"),
     cwd: "owned fixture workspace 中文 space",

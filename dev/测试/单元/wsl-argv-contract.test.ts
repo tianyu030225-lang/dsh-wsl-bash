@@ -83,7 +83,7 @@ function passingDoctorProbe() {
 function doctorOptions(): DoctorOptions {
   return {
     platform: "win32",
-    dshVersion: "0.3.0-rc.1",
+    dshVersion: "0.3.0-rc.4",
     wslExecutable: WSL_EXECUTABLE,
     distro: DISTRO,
     workspaceRoot: WORKSPACE_ROOT,

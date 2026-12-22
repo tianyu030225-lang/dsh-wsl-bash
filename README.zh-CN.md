@@ -1,38 +1,38 @@
-# dsh-plugin-bash-wsl 0.2.7
+# dsh-plugin-bash-wsl 0.2.8
 
 [English](README.md)
 
-> **开发迭代分支 `develop`**：用于后续 DSH 版本适配与插件迭代。本次 `0.2.7` / DSH `0.3.0-rc.1` 适配与自动化验证由 **Codex** 完成；Windows CI、WSL 和 Desktop/GUI 均需记录本候选包的新结果，历史通过记录不适用于本版，不代表正式发布。`master` 保留原有版本，本次不修改。
+> **开发迭代分支 `develop`**：用于后续 DSH 版本适配与插件迭代。本次 `0.2.8` / DSH `0.3.0-rc.4` 适配与自动化验证由 **Codex** 完成；Windows CI、WSL 和 Desktop/GUI 均需记录本候选包的新结果，历史通过记录不适用于本版，不代表正式发布。`master` 保留原有版本，本次不修改。
 
-面向 Windows DSH 的原生 Git Bash 与 WSL 后端插件，当前版本为 `0.2.7`。桌面版与 CLI `0.3.0-rc.1` 共用同一个安装包。保留已有的 `pwsh` 工具，并为 Web/桌面版额外新增两个模式：
+面向 Windows DSH 的原生 Git Bash 与 WSL 后端插件，当前版本为 `0.2.8`。桌面版与 CLI `0.3.0-rc.4` 共用同一个安装包。保留已有的 `pwsh` 工具，并为 Web/桌面版额外新增两个模式：
 
 - **WSL 模式**（`bash-wsl`）：保留标准模式其他能力，默认使用按 Agent 隔离的持久 WSL `bash`；
 - **Git Bash 模式**（`bash-git-bash`）：保留标准模式其他能力，默认使用持久原生 Git Bash `bash`，需要当前会话明确选择完全权限。
 
 两个模式都提供一次性 `wsl_bash`、`git_bash` 和官方 `pwsh`。它们读取实际运行宿主自带的标准模式组合，不替换原有模式，也不改变默认选择；用户另行修改标准模式的内容不会自动复制。无界面的 CLI 仍默认使用持久 WSL，模式下拉菜单属于 Web/桌面版功能。
 
-目标运行时为 Node.js `^24.22.3 || >=26.13.1`，只接受 DSH `0.3.0-rc.1`，不支持更早的 DSH；如需使用历史版本，请切换到对应标签查看说明。GitHub 源码公开与 npm 发布是两件事；当前尚未宣布 npm 发布，不要假定使用包名或未锁定的 `latest` 就能安装到本仓库的当前内容。
+目标运行时为 Node.js `^24.22.3 || >=26.13.1`，只接受 DSH `0.3.0-rc.4`，不支持更早的 DSH；如需使用历史版本，请切换到对应标签查看说明。GitHub 源码公开与 npm 发布是两件事；当前尚未宣布 npm 发布，不要假定使用包名或未锁定的 `latest` 就能安装到本仓库的当前内容。
 
-本 `develop` 分支介绍当前 `0.2.7` 开发源码；默认分支 `master` 仍保留原有版本。历史标签和报告只对应各自的修订；`v0.1.0` 面向 DSH `0.1.0-rc.6`。
+本 `develop` 分支介绍当前 `0.2.8` 开发源码；默认分支 `master` 仍保留原有版本。历史标签和报告只对应各自的修订；`v0.1.0` 面向 DSH `0.1.0-rc.6`。
 
 公开的回归源码、smoke 脚本及夹具统一放在 [`dev/测试/`](dev/测试/)。本地运行产物保留在已忽略的根目录 `测试/运行产物/`，不进入 Git 或 npm 包。CI 将单元测试结果、smoke 诊断 JSON 和实际测试的 TGZ 上传为 Actions 产物。
 
-### 为什么更新到 0.2.7
+### 为什么更新到 0.2.8
 
-[DSH `0.3.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) 新增了聊天模式。WSL 和 Git Bash 现在排在五个内置模式之后。插件同步升级到 Cordis `4.2.0` 和 Schemastery `3.20.0`，Node.js 版本要求不变。
+[DSH `0.3.0-rc.4`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 与插件 `0.2.8` 配套使用。一次性 WSL 和 Git Bash 命令在执行和回放时可以省略 `description`。聊天模式沿用宿主的工具白名单，只允许网页搜索和网页抓取。WSL 和 Git Bash 模式仍排在五个内置模式之后。依赖更新到 Cordis `4.2.1` 和 Schemastery `3.20.1`，Node.js 版本要求不变。
 
 三个 Bash 工具只在本机 Windows 执行。调用指向远程主机时，DSH 会在执行前返回 `HOST_UNSUPPORTED`。一次性命令申请提权失败时，可通过 `failure.code` 区分用户拒绝、审批取消和审批渠道不可用。仅在原命令需要更高权限时申请重试。切换工作区前，请先关闭受限的 WSL 持久终端。
 
-`0.2.6` 对应 DSH `0.2.3-alpha.3`。`0.2.5` 对应 DSH `0.2.2-alpha.3`。`0.2.4` 对应 DSH `0.2.2-alpha.2`，引入原生执行器批次调用与 Bash 历史展开抑制。`0.2.3` 对应 DSH `0.2.1-rc.3`。`0.2.2` 修复了 Windows/WSL CI 漏测。更早的 `0.2.1` 适配了支持 **DeepSeek-V4.1-Flash-1017** 的 DSH `0.2.1-rc.2`。继续使用旧宿主时，请选对应的插件源码修订。[DSH rc.2 发版说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.1-rc.2)
+`0.2.7` 对应 DSH `0.3.0-rc.1`。`0.2.6` 对应 DSH `0.2.3-alpha.3`。`0.2.5` 对应 DSH `0.2.2-alpha.3`。`0.2.4` 对应 DSH `0.2.2-alpha.2`，引入原生执行器批次调用与 Bash 历史展开抑制。`0.2.3` 对应 DSH `0.2.1-rc.3`。`0.2.2` 修复了 Windows/WSL CI 漏测。更早的 `0.2.1` 适配了支持 **DeepSeek-V4.1-Flash-1017** 的 DSH `0.2.1-rc.2`。继续使用旧宿主时，请选对应的插件源码修订。[DSH rc.2 发版说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.1-rc.2)
 
-## 0.2.7 兼容性与发布证据
+## 0.2.8 兼容性与发布证据
 
 | 宿主 | 支持的 DSH 版本 |
 | --- | --- |
-| 桌面版 | `0.3.0-rc.1` |
-| CLI | `0.3.0-rc.1` |
+| 桌面版 | `0.3.0-rc.4` |
+| CLI | `0.3.0-rc.4` |
 
-自动 CI 在 `develop`、`main`/`master` 推送、PR 和手动触发时运行，覆盖 Ubuntu/Windows 单元测试、8 个独立桌面离线回归文件（`pnpm run test:desktop-offline`）及真实 Windows CLI/WSL 安全、集成探测。绿色 CI 不等于完成桌面版/GUI 全量验收；`scripts/release-check.mjs` 中的交互验收仍需独立的新证据，这里不宣称 `0.2.7` 已通过完整桌面版/GUI 门禁。[0.2.0 双宿主报告](docs/testing-report-0.2.0.md)只对应 `v0.2.0` 的历史制品。每份结果都必须核对源码修订与准确 TGZ 的 SHA-256，同名文件或相同版本号不能证明是同一份已测制品。
+自动 CI 在 `develop`、`main`/`master` 推送、PR 和手动触发时运行，覆盖 Ubuntu/Windows 单元测试、8 个独立桌面离线回归文件（`pnpm run test:desktop-offline`）及真实 Windows CLI/WSL 安全、集成探测。绿色 CI 不等于完成桌面版/GUI 全量验收；`scripts/release-check.mjs` 中的交互验收仍需独立的新证据，这里不宣称 `0.2.8` 已通过完整桌面版/GUI 门禁。[0.2.0 双宿主报告](docs/testing-report-0.2.0.md)只对应 `v0.2.0` 的历史制品。每份结果都必须核对源码修订与准确 TGZ 的 SHA-256，同名文件或相同版本号不能证明是同一份已测制品。
 
 > **非官方社区项目。** 本插件是独立、社区维护的扩展，**与 DeepSeek 无隶属、背书或赞助关系**。"DeepSeek Harness"与"DSH"为其各自所有者的商标。插件使用官方公开服务与依赖；本插件的任何缺陷、安全问题或行为变更均由本仓库负责，与 DeepSeek 或 DSH 项目无关。
 
@@ -52,7 +52,7 @@ Git Bash restricted 模式失败关闭：被拒绝的命令启动零进程。一
 
 - Windows，并已安装 Git Bash 和 WSL；
 - Node.js `^24.22.3 || >=26.13.1`；
-- 桌面版或 CLI DSH `0.3.0-rc.1`；
+- 桌面版或 CLI DSH `0.3.0-rc.4`；
 - 所有 WSL 模式需要所选发行版内的 `bwrap`、`script` 与 `realpath`；
 - Windows 集成测试需要可用的 Git Bash 可执行文件和 `wsl.exe`。
 
@@ -64,7 +64,7 @@ Git Bash restricted 模式失败关闭：被拒绝的命令启动零进程。一
 
 Git 不包含 `dist/` 和生成的 TGZ。GitHub 源码 ZIP 不是可直接安装的 DSH 插件包；检出目录中遗留的旧同名 TGZ 也不能当成后续版本使用。
 
-构建 `0.2.7` 源码需要 Windows Node.js `^24.22.3 || >=26.13.1`，以及 `package.json` 指定的 `pnpm@11.21.0`。克隆本仓库、选择要安装的源码修订后，在该检出目录中使用 Windows PowerShell 执行：
+构建 `0.2.8` 源码需要 Windows Node.js `^24.22.3 || >=26.13.1`，以及 `package.json` 指定的 `pnpm@11.21.0`。克隆本仓库、选择要安装的源码修订后，在该检出目录中使用 Windows PowerShell 执行：
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -72,7 +72,7 @@ New-Item -ItemType Directory -Force -Path ".packages" | Out-Null
 pnpm pack --pack-destination ".packages"
 ```
 
-现有 `prepack` 会执行 `pnpm run build`，只清理和重建当前检出目录的 `dist/`；源码构建时不要省略开发依赖。生成的 `0.2.7` 安装包位于 `.packages/dsh-plugin-bash-wsl-0.2.7.tgz`，正式发布时应同时提供该包的校验值。这些是构建步骤，不代表新生成的包已经通过完整门禁。
+现有 `prepack` 会执行 `pnpm run build`，只清理和重建当前检出目录的 `dist/`；源码构建时不要省略开发依赖。生成的 `0.2.8` 安装包位于 `.packages/dsh-plugin-bash-wsl-0.2.8.tgz`，正式发布时应同时提供该包的校验值。这些是构建步骤，不代表新生成的包已经通过完整门禁。
 
 `file:` 或 hoisted 本地安装得到的是部署副本或硬链接；即使当前检出目录完成 clean rebuild，profile 中已安装文件的 inode 也可能没有更新。因此，只重建或只重启不能证明宿主已加载新代码。必须把新 TGZ 重新安装到准确的目标或隔离 profile，核对运行时 `installAnchor`，并比较已安装 `dist` 与当前构建的哈希。`link:` 只适合经过明确核验的本地开发，不能充当发布证据。
 
@@ -84,7 +84,7 @@ pnpm pack --pack-destination ".packages"
 
 ```powershell
 Get-Command dsh
-dsh plugin --profile web add "C:\work\dsh-wsl-bash\.packages\dsh-plugin-bash-wsl-0.2.7.tgz"
+dsh plugin --profile web add "C:\work\dsh-wsl-bash\.packages\dsh-plugin-bash-wsl-0.2.8.tgz"
 ```
 
 确认 `Get-Command dsh` 命中 Windows 安装入口。该命令针对其 `web` 配置；桌面版使用独立的 `desktop` 配置，请在 **设置 → 插件 → 添加插件** 中选择同一个 TGZ。装到 `web` 不等于装到桌面版。安装后重启对应宿主并新建会话。包元数据会加载 `cordis.patch.yml`；请保留已有 PowerShell bundle。最小隔离 headless 配置片段是：
@@ -122,7 +122,7 @@ dsh plugin --profile web add "C:\work\dsh-wsl-bash\.packages\dsh-plugin-bash-wsl
         description: Persistent native Git Bash; requires explicit full-access permission for this session.
 ```
 
-一次性 `wsl_bash`/`git_bash` 调用需要 `command` 和 `description`；`description` 只用于 UI/日志，不影响执行。持久 `bash` 只需要 `command`，并保留按 Agent 隔离的状态。
+一次性 `wsl_bash` 和 `git_bash` 的模型参数声明仍要求填写 `command` 与 `description`。执行时必须有命令。省略描述时，终端卡片直接显示命令。传入的描述必须是非空白字符串，且不得含 NUL 字符。描述只用于展示，不能代替提权理由。持久 `bash` 仍只接受 `command`，并保留按 Agent 隔离的状态。
 
 `wsl_bash` 的 `workdir` 可用相对路径、Windows 驱动器路径或所选发行版中的等价 Linux 路径。生产运行时通过该发行版真实的 `wslpath` 与 `realpath` 解析，所以 automount 根目录不必固定为 `/mnt`。所有写法都必须解析到宿主指定的同一工作区内部，符号链接或 junction 逃逸仍会被拒绝。
 
@@ -196,7 +196,7 @@ dsh plugin --profile web remove dsh-plugin-bash-wsl
 
 | 现象 | 检查 |
 | --- | --- |
-| 插件不加载 | 确认插件为 `0.2.7`，Node 使用 `24.22.3` 起的 24.x 或 `26.13.1` 及以上，实际宿主为 `0.3.0-rc.1`。 |
+| 插件不加载 | 确认插件为 `0.2.8`，Node 使用 `24.22.3` 起的 24.x 或 `26.13.1` 及以上，实际宿主为 `0.3.0-rc.4`。 |
 | CLI 可用但桌面版没有 | `web` 与 `desktop` 配置独立，确认真正运行的宿主加载了目标配置，安装后重启对应宿主。 |
 | `workspace-write` 不可用 | 运行 `doctor`；由宿主的正常系统流程安装 `bwrap`/`script` 后重启 DSH。插件不会降级到不受限执行。 |
 | 空格或中文路径失败 | 一次性工具可传 `workdir`；持久 `bash` 只接受 `command`，应在命令中使用正确引用的 `cd`，并遵守对应工作区边界。 |
@@ -208,7 +208,7 @@ dsh plugin --profile web remove dsh-plugin-bash-wsl
 | 持久状态消失 | 使用 `bash` 而不是 `wsl_bash`，并确认会话属于当前 Agent。持久会话是干净 Shell，不继承无关宿主 Shell 状态。 |
 | 命令可以联网 | 这是已披露限制。插件不隔离网络；需要隔离时请使用宿主/网络策略。 |
 
-桌面版验收需要提供从独立核实的 rc.3 发行包取得的 `DSH_DESKTOP_ASAR_SHA256` 与 `DSH_DESKTOP_EXE_SHA256`。脚本用它们核对已安装的二进制，缺少参考哈希会阻断完整验收；旧 rc.2 的二进制哈希和测试结果不能用于本版。
+桌面版验收需要提供从独立核实的 `0.3.0-rc.4` 发行包取得的 `DSH_DESKTOP_ASAR_SHA256` 与 `DSH_DESKTOP_EXE_SHA256`。脚本用它们核对已安装的二进制，缺少参考哈希会阻断完整验收；旧 rc.2 的二进制哈希和测试结果不能用于本版。
 
 发布候选版本在源码目录运行 `node scripts/release-check.mjs`，并保留独立的 CLI 和桌面测试报告。类型检查、单元测试和包检查不能代替实际桌面运行时验证；跳过不等于通过。新增验证代码及可复用夹具放在 `dev/测试`，临时运行数据仍放在 `测试/运行产物`；上游快照和运行产物不能进入 Git 或安装包。测试不发布、推送或修改真实用户配置。
 

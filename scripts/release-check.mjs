@@ -5,7 +5,7 @@
  *
  * The script deliberately does not invoke `npm publish`, `git push`, or mutate
  * a user's host profile. The temporary profile install is local and offline;
- * Desktop and CLI 0.3.0-rc.1 bundles resolve from the installed host, and every result is
+ * Desktop and CLI 0.3.0-rc.4 bundles resolve from the installed host, and every result is
  * reported as PASS/FAIL/SKIP.
  */
 
@@ -36,8 +36,8 @@ const root = resolve(import.meta.dirname, "..");
 const packageJsonPath = join(root, "package.json");
 const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
 const expectedName = "dsh-plugin-bash-wsl";
-const expectedVersion = "0.2.7";
-const expectedCliVersion = "0.3.0-rc.1";
+const expectedVersion = "0.2.8";
+const expectedCliVersion = "0.3.0-rc.4";
 const expectedSecurityModes = ["read-only", "workspace-write", "danger-full-access"];
 const requiredSecurityCheckIds = [
   "SEC-01 WSL capability preflight",
@@ -1104,7 +1104,7 @@ function validateD16Evidence(evidence, tarball, options = {}) {
     "adapter reports a protocol failure");
   require(isSha256(adapter.sessionIdSha256), "owned session identity hash is missing");
   require(adapter.fixture === "gui-human-canonical-20261010-2340", "owned canonical fixture identity mismatch");
-  require(adapter.runtime === "DeepSeek Harness Desktop 0.3.0-rc.1", "Desktop 0.3.0-rc.1 runtime identity mismatch");
+  require(adapter.runtime === "DeepSeek Harness Desktop 0.3.0-rc.4", "Desktop 0.3.0-rc.4 runtime identity mismatch");
   require(isSha256(expectedTgzSha256) && adapter.tgzSha256 === expectedTgzSha256,
     "adapter TGZ SHA does not match this gate's fresh pack");
   if (candidateMode) {
@@ -1135,7 +1135,7 @@ function validateD16Evidence(evidence, tarball, options = {}) {
   require(isSha256(actualAsarSha256)
     && actualAsarSha256 === expectedDesktopAsarSha256
     && adapter.appAsarSha256 === actualAsarSha256,
-  "adapter app.asar SHA does not match the installed 0.3.0-rc.1 artifact");
+  "adapter app.asar SHA does not match the installed 0.3.0-rc.4 artifact");
   if (candidateMode) {
     validateNativeGuiModeEnvelope(adapter.nativeModes, require);
   } else {
@@ -1172,7 +1172,7 @@ function validateD16Evidence(evidence, tarball, options = {}) {
   require(sameStringArray(callHashes, resultHashes), "tool result callIds do not match tool callIds in order");
   require(adapter.markers?.DSH_GUI_TURN1 === true && adapter.markers?.DSH_GUI_TURN2 === true,
     "both exact stdout markers were not proven");
-  // 0.3.0-rc.1 isVisibleChatNode filters system-prompt rows out of the normal flow.
+  // 0.3.0-rc.4 isVisibleChatNode filters system-prompt rows out of the normal flow.
   // Actual Host prompt assembly/removal is mandatory in every Desktop phase
   // below; a hidden prompt must never be fabricated into visual evidence.
   require(adapter.turnStarts === 1 && adapter.turnEnded === true && adapter.turnEndKind === "completed",
@@ -1359,7 +1359,7 @@ function validateD16Evidence(evidence, tarball, options = {}) {
   return {
     ok: failures.length === 0,
     detail: failures.length === 0
-      ? "strict 0.3.0-rc.1/TGZ/session/tool/UI/Windows+Linux cleanup evidence matched"
+      ? "strict 0.3.0-rc.4/TGZ/session/tool/UI/Windows+Linux cleanup evidence matched"
       : failures.slice(0, 12).join("; "),
   };
 }
@@ -1419,7 +1419,7 @@ function desktopRuntimeNegativeIsClean(evidence, oldTgz) {
     && evidence.acceptanceId === "D-14 old-version runtime rejection"
     && evidence.status === "PASS"
     && evidence.loaderStatus === "PASS"
-    && evidence.host?.desktopVersion === "0.3.0-rc.1"
+    && evidence.host?.desktopVersion === "0.3.0-rc.4"
     && evidence.host?.executableSha256 === fileSha256(paths.executable)
     && evidence.host?.appAsarSha256 === fileSha256(paths.asar)
     && evidence.fixture?.name === expectedName
@@ -1508,8 +1508,8 @@ function assertPackageMetadata() {
     record("package metadata", "FAIL", `engines.node=${packageJson.engines?.node}`);
   } else if (packageJson.engines?.dsh !== expectedCliVersion) {
     record("package metadata", "FAIL", `engines.dsh=${packageJson.engines?.dsh}`);
-  } else if (packageJson.dependencies?.["@deepseek-ai/schemastery"] !== "3.20.0") {
-    record("package metadata", "FAIL", "Schemastery must equal 3.20.0");
+  } else if (packageJson.dependencies?.["@deepseek-ai/schemastery"] !== "3.20.1") {
+    record("package metadata", "FAIL", "Schemastery must equal 3.20.1");
   } else {
     const peerEntries = Object.entries(packageJson.peerDependencies ?? {});
     const unsupported = peerEntries.filter(([, spec]) => {
@@ -1550,7 +1550,7 @@ function assertPackageMetadata() {
         ? `all DSH peers equal ${expectedDshPeerSpec}`
         : `DSH peers must equal ${expectedDshPeerSpec}: ${currentHostMissing.join(",")}`);
       const cordisSpec = String(packageJson.peerDependencies["@deepseek-ai/cordis"]);
-      const expectedCordisSpec = "4.2.0";
+      const expectedCordisSpec = "4.2.1";
       record("Cordis peer matrix", cordisSpec === expectedCordisSpec ? "PASS" : "FAIL", cordisSpec === expectedCordisSpec
         ? `Cordis peer equals ${expectedCordisSpec}`
         : `Cordis peer must equal ${expectedCordisSpec}, received ${cordisSpec}`);
@@ -1676,9 +1676,9 @@ try {
   }
   assertPackageMetadata();
   if (expectedDesktopAsarSha256 !== undefined && expectedDesktopExecutableSha256 !== undefined) {
-    record("Desktop reference artifact binding", "PASS", "explicit ASAR/executable reference hashes supplied; actual 0.3.0-rc.1 runtime checks remain required");
+    record("Desktop reference artifact binding", "PASS", "explicit ASAR/executable reference hashes supplied; actual 0.3.0-rc.4 runtime checks remain required");
   } else {
-    skip("Desktop reference artifact binding", "set DSH_DESKTOP_ASAR_SHA256 and DSH_DESKTOP_EXE_SHA256 from the independently verified 0.3.0-rc.1 distribution; rc.2 hashes are not reused");
+    skip("Desktop reference artifact binding", "set DSH_DESKTOP_ASAR_SHA256 and DSH_DESKTOP_EXE_SHA256 from the independently verified 0.3.0-rc.4 distribution; hashes from earlier releases are not reused");
   }
   runPackCliContractRegression();
   let profileInstalled = false;
@@ -1857,7 +1857,13 @@ try {
     const integrationTimeout = integrationEvidenceFor("CLI-10 persistent timeout resets and next call is clean");
     const integrationOutputCap = integrationEvidenceFor("CLI-12 persistent output cap and next call remain usable");
     const integrationGitWorkdir = integrationEvidenceFor("CLI-13 registered Git Bash workspace-root cwd regression");
-    const integrationBehaviorOk = integrationCwd.cwdAndEnvPersisted === true
+    const oneShotsOk = [
+      integrationEvidenceFor("CLI-03 official wsl_bash tool executes"),
+      integrationEvidenceFor("CLI-04 official git_bash tool executes"),
+    ].every((call) => call.officialToolRuntime === true && call.exitCode === 0
+      && call.descriptionRequiredByModel === true && call.descriptionOmittedExitCode === 0
+      && call.replayWithoutDescription === true);
+    const integrationBehaviorOk = oneShotsOk && integrationCwd.cwdAndEnvPersisted === true
       && integrationCwd.canonicalCwdPersisted === true
       && integrationCwd.backgroundJobPersisted === true
       && integrationCwd.backgroundJobReaped === true
@@ -2064,13 +2070,13 @@ try {
   const preservedOldTgz = join(root, "dsh-plugin-bash-wsl-0.1.0.tgz");
   let desktopRuntimeNegativeOk = false;
   let d14OldVersionRejectionStatus = "SKIP";
-  let d14OldVersionRejectionDetail = "actual 0.3.0-rc.1 old-version runtime rejection was not attempted";
+  let d14OldVersionRejectionDetail = "actual 0.3.0-rc.4 old-version runtime rejection was not attempted";
   if (process.platform !== "win32") {
-    skip("D-14 runtime-negative: actual 0.3.0-rc.1 loader", "requires the Windows Desktop Electron host; WSL is not a Desktop target");
+    skip("D-14 runtime-negative: actual 0.3.0-rc.4 loader", "requires the Windows Desktop Electron host; WSL is not a Desktop target");
   } else if (!existsSync(preservedOldTgz)) {
-    skip("D-14 runtime-negative: actual 0.3.0-rc.1 loader", "preserved 0.1.0 TGZ fixture is unavailable");
+    skip("D-14 runtime-negative: actual 0.3.0-rc.4 loader", "preserved 0.1.0 TGZ fixture is unavailable");
   } else if (!existsSync(desktopProbe)) {
-    record("D-14 runtime-negative: actual 0.3.0-rc.1 loader", "FAIL", "dev/测试/桌面/desktop-context-probe.mjs is missing");
+    record("D-14 runtime-negative: actual 0.3.0-rc.4 loader", "FAIL", "dev/测试/桌面/desktop-context-probe.mjs is missing");
   } else {
     const runtimeNegative = spawnSync(process.execPath, [desktopProbe, "--desktop-runtime-negative", "--tgz", preservedOldTgz], {
       cwd: root,
@@ -2093,32 +2099,32 @@ try {
       try {
         runtimeNegativeEvidence = JSON.parse(readFileSync(runtimeNegativeEvidencePath, "utf8"));
       } catch (error) {
-        record("D-14 runtime-negative: actual 0.3.0-rc.1 loader", "FAIL", `runtime-negative evidence JSON could not be read: ${error.message}`);
+        record("D-14 runtime-negative: actual 0.3.0-rc.4 loader", "FAIL", `runtime-negative evidence JSON could not be read: ${error.message}`);
       }
     }
     if (runtimeNegativeEvidence?.status === "SKIP") {
       d14OldVersionRejectionStatus = "SKIP";
       d14OldVersionRejectionDetail = runtimeNegativeEvidence.qualification ?? "actual Desktop loader capability was unavailable";
-      skip("D-14 runtime-negative: actual 0.3.0-rc.1 loader", runtimeNegativeEvidence.qualification ?? "actual Desktop loader capability was unavailable");
+      skip("D-14 runtime-negative: actual 0.3.0-rc.4 loader", runtimeNegativeEvidence.qualification ?? "actual Desktop loader capability was unavailable");
       skip("D-14 full runtime-negative context", runtimeNegativeEvidence.fullD14Qualification ?? "actual Desktop context capability was unavailable");
     } else {
       const loaderNegativeOk = runtimeNegativeEvidence !== undefined
         && desktopRuntimeNegativeIsClean(runtimeNegativeEvidence, preservedOldTgz);
       if (loaderNegativeOk) {
-        record("D-14 runtime-negative: actual 0.3.0-rc.1 loader", "PASS", "actual 0.3.0-rc.1 loader rejected the preserved rc.6-peer plugin; host/TGZ SHA, active-layer omission, and loader child cleanup identities match");
+        record("D-14 runtime-negative: actual 0.3.0-rc.4 loader", "PASS", "actual 0.3.0-rc.4 loader rejected the preserved rc.6-peer plugin; host/TGZ SHA, active-layer omission, and loader child cleanup identities match");
       } else {
         d14OldVersionRejectionStatus = "FAIL";
         d14OldVersionRejectionDetail = runtimeNegativeEvidence?.qualification
-          ?? "actual 0.3.0-rc.1 loader rejection evidence failed its identity/lifecycle assertions";
-        record("D-14 runtime-negative: actual 0.3.0-rc.1 loader", "FAIL", (runtimeNegativeEvidence?.qualification
+          ?? "actual 0.3.0-rc.4 loader rejection evidence failed its identity/lifecycle assertions";
+        record("D-14 runtime-negative: actual 0.3.0-rc.4 loader", "FAIL", (runtimeNegativeEvidence?.qualification
           ?? `structured runtime-negative evidence was unavailable (exit=${runtimeNegative.status}, output=${runtimeNegativeOutput.slice(-900)})`).replace(/\s+/g, " "));
       }
       if (loaderNegativeOk && runtimeNegativeEvidence !== undefined
         && desktopRuntimeNegativeContextIsClean(runtimeNegativeEvidence)) {
         desktopRuntimeNegativeOk = true;
         d14OldVersionRejectionStatus = "PASS";
-        d14OldVersionRejectionDetail = "actual 0.3.0-rc.1 loader and runProfile/Host context independently rejected the old peer and proved old tool/prompt absence with strict identities and cleanup";
-        record("D-14 full runtime-negative context", "PASS", "actual 0.3.0-rc.1 runProfile mounted the owned old fixture and proved no old tools/prompt registration with clean Host child lifecycle");
+        d14OldVersionRejectionDetail = "actual 0.3.0-rc.4 loader and runProfile/Host context independently rejected the old peer and proved old tool/prompt absence with strict identities and cleanup";
+        record("D-14 full runtime-negative context", "PASS", "actual 0.3.0-rc.4 runProfile mounted the owned old fixture and proved no old tools/prompt registration with clean Host child lifecycle");
       } else if (runtimeNegativeEvidence?.fullD14Status === "SKIP") {
         if (loaderNegativeOk) {
           d14OldVersionRejectionStatus = "SKIP";
@@ -2182,7 +2188,7 @@ try {
     // The preserved old TGZ's ordinary pnpm --offline install remains a
     // diagnostic SKIP when its generic dependency cache is absent. It is not
     // the D-14 version-compatibility assertion; that required assertion is
-    // recorded separately below from the actual 0.3.0-rc.1 loader and Host context.
+    // recorded separately below from the actual 0.3.0-rc.4 loader and Host context.
     const desktopSecurityRequiredIds = [
       "CLI-01 official services, version, and registration",
       ...requiredSecurityCheckIds,
@@ -2273,7 +2279,7 @@ try {
         ?? desktopEvidence?.probeIdentity?.installedProbeObserverSha256,
       probeObserverHashesMatch: desktopEvidence?.probeIdentity?.probeObserverHashesMatch,
     }, sourceProbeIndexSha256);
-    const desktopRuntimeOk = desktopEvidence?.target === "Desktop 0.3.0-rc.1 / plugin 0.2.7"
+    const desktopRuntimeOk = desktopEvidence?.target === "Desktop 0.3.0-rc.4 / plugin 0.2.8"
       && desktopTopChecks.find((check) => check?.id === "desktop-runtime:version")?.status === "PASS";
     const desktopApprovalVariantOk = desktopEvidence?.approvalVariant?.mode === "no-remote-answerer"
       && desktopEvidence?.approvalVariant?.disabled === true
@@ -2316,17 +2322,17 @@ try {
       const hasFail = /\bFAIL\b|\b[1-9]\d* failed\b/i.test(probeOutput);
       const hasSkip = /\bSKIP\b|\b[1-9]\d* skipped\b/i.test(probeOutput);
       if (probeCleanup?.reaped === false) record("real Desktop context probe", "FAIL", "timed-out Desktop child process tree was not proven reaped");
-      else if (desktopEvidence === undefined && hasSkip && !hasFail) skip("real Desktop context probe", `${probeSummary ?? "Desktop capability unavailable"}; structured 0.3.0-rc.1 evidence was not available`);
+      else if (desktopEvidence === undefined && hasSkip && !hasFail) skip("real Desktop context probe", `${probeSummary ?? "Desktop capability unavailable"}; structured 0.3.0-rc.4 evidence was not available`);
       else record("real Desktop context probe", "FAIL", (probe.error?.message
             ?? `Desktop evidence incomplete: summary=${probeSummary ?? "missing"}; hash=${desktopHashOk ? "match" : "mismatch"}; probe=${desktopProbeIdentityOk ? "match" : "mismatch"}; runtime=${desktopRuntimeOk ? "match" : "mismatch"}; runtime-negative=${desktopRuntimeNegativeOk ? "pass" : "missing"}; approval=${desktopApprovalVariantOk ? "no-remote" : "unexpected"}; oldcache=${desktopOldPnpmCacheDiagnosticOk ? "diagnostic-only" : "misclassified"}; top=${topChecksComplete ? "complete" : "incomplete"}; phases=${phaseShapeOk ? "complete" : "incomplete"}; preset=${phaseAudits.filter((audit) => !audit.presetComplete).map((audit) => audit.label).join(",") || "complete"}; cleanup=${desktopCleanupOk ? "proven" : "unproven"}; shared=${phaseAudits.filter((audit) => !audit.sharedComplete).map((audit) => audit.label).join(",") || "complete"}; integration=${desktopIntegrationComplete ? "complete" : "incomplete"}`).slice(-1200));
     } else {
-      record("real Desktop context probe", "PASS", `${probeSummary}; 0.3.0-rc.1 JSON, per-phase SEC01-16, fresh TGZ SHA, and child cleanup verified`);
+      record("real Desktop context probe", "PASS", `${probeSummary}; 0.3.0-rc.4 JSON, per-phase SEC01-16, fresh TGZ SHA, and child cleanup verified`);
     }
   }
 
   // Registered low-cap Desktop regression: the dedicated output-cap suite
   // applies a test-only 4/8-byte profile overlay and exercises real
-  // wsl_bash/git_bash registrations in the 0.3.0-rc.1 Host context. Its aggregate
+  // wsl_bash/git_bash registrations in the 0.3.0-rc.4 Host context. Its aggregate
   // may retain the ordinary old-cache SKIP, so gate the dedicated PASS IDs and
   // strict identity/cleanup instead of treating the aggregate as PASS.
   if (securityTgz === undefined || !existsSync(securityTgz)) {
@@ -2380,7 +2386,7 @@ try {
       && desktopCapPhase?.close?.kill?.closeObserved === true
       && desktopCapPhase?.close?.kill?.reaped === true
       && desktopCapPhase?.close?.kill?.aliveAfter === false;
-    const desktopCapHostOk = desktopCapEvidence?.target === "Desktop 0.3.0-rc.1 / plugin 0.2.7"
+    const desktopCapHostOk = desktopCapEvidence?.target === "Desktop 0.3.0-rc.4 / plugin 0.2.8"
       && desktopCapEvidence?.package?.tgzSha256 === fileSha256(securityTgz)
       && probeIdentityIsClean({
         probeSourceIndexSha256: desktopCapEvidence?.probeIdentity?.sourceProbeIndexSha256,
@@ -2418,7 +2424,7 @@ try {
         record("real Desktop registered malformed UTF-8 output-cap probe", "FAIL", `dedicated output-cap evidence incomplete: host=${desktopCapHostOk ? "match" : "mismatch"}; phase=${desktopCapPhaseClean ? "clean" : "unclean"}; cleanup=${desktopCapEvidence?.cleanup?.temporaryRootRemoved === true ? "removed" : "unproven"}`);
       }
     } else if (desktopCapComplete) {
-      record("real Desktop registered malformed UTF-8 output-cap probe", "PASS", "registered wsl_bash and git_bash passed the malformed UTF-8 low-cap probe in actual 0.3.0-rc.1 context against the fresh candidate TGZ");
+      record("real Desktop registered malformed UTF-8 output-cap probe", "PASS", "registered wsl_bash and git_bash passed the malformed UTF-8 low-cap probe in actual 0.3.0-rc.4 context against the fresh candidate TGZ");
     } else {
       const failedDedicated = desktopCapChecks.filter((check) => check?.status === "FAIL").map((check) => check.id).join(",");
       record("real Desktop registered malformed UTF-8 output-cap probe", "FAIL", `Desktop output-cap evidence incomplete: failed=${failedDedicated || "none"}; host=${desktopCapHostOk ? "match" : "mismatch"}; phase=${desktopCapPhaseClean ? "clean" : "unclean"}; child=${desktopCapCleanup?.reaped === false ? "unreaped" : "reaped-or-not-timed-out"}`);

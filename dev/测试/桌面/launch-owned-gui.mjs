@@ -106,7 +106,7 @@ console.log(JSON.stringify({
   started: true,
   pid: child.pid,
   fixture: FIXTURE_ID,
-  runtime: "DeepSeek Harness Desktop 0.3.0-rc.1",
+  runtime: "DeepSeek Harness Desktop 0.3.0-rc.4",
   tgzSha256: candidate.tgzSha256,
   candidateBinding: {
     tgzRelativePath: candidate.tgzRelativePath,

@@ -16,11 +16,11 @@ describe("DSH runtime compatibility", () => {
     for (const version of [
       "0.1.0-rc.6", "0.1.0-rc.5", "0.2.1-rc.2", "0.2.1-rc.3", "0.2.2-alpha.1",
       "0.2.2-alpha.2", "0.2.2-alpha.3", "0.2.3-alpha.2", "0.2.3-alpha.3", "0.2.3-alpha.4",
-      "0.3.0-alpha.1", "0.3.0-rc.2", "0.3.0", "0.2.2", "0.2.1-rc.4",
-      "0.2.1", "unknown",
+      "0.3.0-alpha.1", "0.3.0-rc.1", "0.3.0-rc.2", "0.3.0-rc.3", "0.3.0-rc.5", "0.3.0",
+      "0.2.2", "0.2.1-rc.4", "0.2.1", "unknown",
     ]) {
       expect(() => assertSupportedDshVersion(version)).toThrow(
-        "supports DSH 0.3.0-rc.1 only",
+        "supports DSH 0.3.0-rc.4 only",
       );
     }
   });
